@@ -18,6 +18,14 @@ A scratch copy works: `git show :<file>` for every file from
 from the scratch directory. A Bun script can apply one string replacement per
 mutant, run Vitest and restore the file.
 
+Browser-mode probes (`*.browser.test.ts`) work from the same scratch copy with
+a `vitest.config.mts` (a `.ts` config there loads as CommonJS and fails) that
+sets `server.fs.allow` to the repository root and the scratch directory (the
+symlinked `node_modules` resolve into the repository), the `playwright()`
+provider with chromium, firefox and webkit instances, and for Firefox on macOS
+27 the `MOZ_APP_DATA`/`MOZ_LOCAL_APP_DATA` env from the repository
+`vitest.config.ts`. One run of a 15-test file in three engines takes ~3 s.
+
 ## Why
 
 The review protocol forbids writes into the checkout; surviving mutations are
@@ -30,4 +38,6 @@ equivalent for the current tests but still "killed" as a sign of a
 seed-dependent property failure or a timeout, and rerun before trusting it.
 fast-check picks a new seed each run.
 
-Source: probe on the staged `buildSelector` diff, 2026-11-26.
+Sources: probe on the staged `buildSelector` diff, 2026-11-26; browser-mode
+probe of `selector.browser.test.ts` with Vitest 5.1.2 and
+`@vitest/browser-playwright` 5.1.2, 2026-11-26.
