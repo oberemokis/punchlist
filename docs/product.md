@@ -74,7 +74,7 @@ For every element:
    - Vue 3: `__vueParentComponent` and the component's `__name` or `name`; present in production only with `__VUE_PROD_DEVTOOLS__`;
    - React: the `__reactFiber$…` key on the node and the component's `displayName` or `name`; names survive production only with `keepNames`.
    With no source the chain is empty and the prompt says so.
-4. The shortest CSS selector that matches exactly this one element on the page. It climbs to the nearest `data-testid` or stable `id`; otherwise it uses tag, meaningful class and `:nth-of-type`. It never uses state classes (`is-*`, `*--active`, `*--open` and a per-site list) or generated ids and classes (framework prefixes, hashes, UUIDs and a per-site list).
+4. A short CSS selector that matches exactly this one element on the page; no step of its path to the element, and no `:nth-of-type` in it, can be dropped without matching more. It climbs to the nearest `data-testid` or stable `id` that is unique on the page; otherwise it uses tag, meaningful class and `:nth-of-type`. It never uses state classes (`is-*`, `*--active`, `*--open` and a per-site list) or generated ids and classes (framework prefixes, hashes, UUIDs and a per-site list).
 5. `data-testid` if present.
 6. Size and place: `120×32 at (840, 212), viewport 1280×900`.
 7. Optionally a cropped screenshot of the element group (P-SHOT), off by default.
