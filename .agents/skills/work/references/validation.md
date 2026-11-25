@@ -44,9 +44,10 @@ reporting a pass.
   a real browser with the built extension loaded: Chromium through Playwright
   e2e or a manual check, Firefox and Safari through a manual check with their
   builds. Vitest browser mode in Chromium, Firefox and WebKit proves our DOM
-  module in those engines (dialog, focus, `inert`, shadow DOM, layout), not
-  the extension around it; WebKit is not Safari. Behavior that differs per browser is proven per browser; a Chromium
-  pass says nothing about Firefox or Safari. A fake `browser` proves our code
+  code in those engines (selector parsing, dialog, focus, `inert`, shadow DOM,
+  layout), not the extension around it; WebKit is not Safari. Behavior that
+  differs per browser is proven per browser; a Chromium pass says nothing
+  about Firefox or Safari. A fake `browser` proves our code
   against our understanding of the API, not the API.
 - Manifest or permission changes: build the extension for every target
   browser and read each generated `manifest.json`, not only the source

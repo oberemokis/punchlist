@@ -52,6 +52,9 @@ export function nth(doc: Document, selector: string, index = 0): Element {
   return element;
 }
 
+// toEqual compares DOM nodes with isEqualNode, so an identical sibling would pass; check identity.
 export function expectMatchesOnly(element: Element, selector: string): void {
-  expect(Array.from(element.ownerDocument.querySelectorAll(selector))).toEqual([element]);
+  const matches = element.ownerDocument.querySelectorAll(selector);
+  expect(matches.length).toBe(1);
+  expect(matches[0]).toBe(element);
 }

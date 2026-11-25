@@ -172,7 +172,7 @@ Each layer proves what the cheaper one below it cannot:
 
 1. Logic in `core` (selector, description, redaction, geometry, prompt template, the state machine): Vitest on happy-dom, with property tests on `fast-check` where an invariant holds for every input, for example that the selector of an element matches exactly that element and nothing else.
 2. Rendering of the overlay and the panel from state: Vitest on happy-dom. Rows are updated by item id, a draft survives a re-render, page text goes through `textContent`.
-3. Our DOM module in real engines: Vitest browser mode in Chromium, Firefox and WebKit for what happy-dom does not implement or implements differently: `<dialog>` and `showModal()`, the top layer, `inert`, focus, `Escape` and the `cancel` event, shadow DOM and constructable stylesheets, layout. It runs our module on a test page, not the extension. WebKit is Safari's engine, not Safari.
+3. Our DOM code in real engines: Vitest browser mode in Chromium, Firefox and WebKit for what happy-dom does not implement or implements differently: CSS selector parsing with escapes, `<dialog>` and `showModal()`, the top layer, `inert`, focus, `Escape` and the `cancel` event, shadow DOM and constructable stylesheets, layout. It runs our module on a test page, not the extension. WebKit is Safari's engine, not Safari.
 4. The whole extension: Playwright with the built extension in Playwright's Chromium, on fixture pages from `@punchlist/testing`: enable, pick, comment, save, the prompt, persistence across reload. The first test is a fixture page with an open modal dialog and a focus trap, the main risk of D14.
 5. Real browsers by hand, against a checklist (product.md, Acceptance): toolbar icon and keyboard commands, permission prompts, Safari, Edge, Arc, before a release and after a change to an API that differs between browsers.
 
@@ -183,7 +183,7 @@ Constraints found on 2026-11-26:
 
 Work happens live: `bun run dev` and `bun run dev:firefox` start the browser with the extension and reload it on change, Vitest runs in watch mode, and `playwright test --ui` or `--headed` shows end-to-end tests as they run, with traces for failures. Safari has no reload: rebuild, then run the wrapper app from Xcode. An agent can also drive a development build loaded into the user's Chrome through the browse extension: open fixture pages, click, read the panel DOM and take screenshots.
 
-Tools are added when the first test needs them: `fast-check` with the first `core` test, Vitest browser mode with the panel, `@playwright/test` and `web-ext` (`web-ext lint` for the Firefox build) with the first build that does something on a page.
+Tools are added when the first test needs them: `fast-check` with the first `core` test, Vitest browser mode with the selector (happy-dom could not parse its escaped output), `@playwright/test` and `web-ext` (`web-ext lint` for the Firefox build) with the first build that does something on a page.
 
 ## Open questions
 

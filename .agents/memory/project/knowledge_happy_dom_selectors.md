@@ -33,6 +33,11 @@ metadata:
   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless
   --user-data-dir=<scratch> --dump-dom file://<page>.html`, with the result
   written into the page text.
+- Vitest browser mode with Playwright 1.65.1 (Chromium 159, Firefox 159,
+  WebKit 27.2) passes `packages/core/test/selector.browser.test.ts`: escaped
+  ids, classes and tag names resolve, lone-surrogate and NUL values fall back
+  in all three engines the same way as in Chrome above, and `:nth-of-type`
+  counts siblings of the same namespace only.
 
 ## Why
 
@@ -43,7 +48,8 @@ dropping escaping to satisfy happy-dom would break real pages.
 
 In happy-dom tests compare escaping with `CSS.escape` and keep generated
 tokens to characters that need no escaping. Prove real selector parsing in
-Vitest browser mode or in a real browser (D17).
+`*.browser.test.ts` files, which run only in the Vitest browser project in
+Chromium, Firefox and WebKit (D17).
 
 Sources: probes in Vitest 5.1.2 with happy-dom 21.0.4 and in headless Chrome
-158 on 2026-11-26.
+158, and the browser project of `vitest.config.ts`, on 2026-11-26.
