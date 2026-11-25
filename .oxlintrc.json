@@ -1,0 +1,430 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": ["**/node_modules", "**/.output", "**/.wxt"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "zod",
+            "message": "Stored data and messages are parsed by hand-written guards in core."
+          },
+          {
+            "name": "valibot",
+            "message": "Stored data and messages are parsed by hand-written guards in core."
+          },
+          {
+            "name": "effect",
+            "message": "The project is plain TypeScript; see docs/decisions.md."
+          }
+        ]
+      }
+    ],
+    "no-new-func": "error",
+    "no-implied-eval": "error",
+    "no-script-url": "error"
+  },
+  "overrides": [
+    {
+      "files": ["packages/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "valibot",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "effect",
+                "message": "The project is plain TypeScript; see docs/decisions.md."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@punchlist/*",
+                  "wxt",
+                  "wxt/*",
+                  "#imports",
+                  "@wxt-dev/*",
+                  "vue",
+                  "vue/*",
+                  "@vue/*",
+                  "preact",
+                  "preact/*",
+                  "react",
+                  "react/*",
+                  "react-dom",
+                  "react-dom/*",
+                  "svelte",
+                  "svelte/*",
+                  "solid-js",
+                  "solid-js/*",
+                  "lit",
+                  "lit/*",
+                  "lit-html",
+                  "lit-html/*",
+                  "reka-ui",
+                  "node:*"
+                ],
+                "message": "core is pure: no extension APIs, no framework, no Node, no other workspace packages."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "chrome",
+            "message": "core never touches extension APIs; the extension passes data in."
+          },
+          {
+            "name": "browser",
+            "message": "core never touches extension APIs; the extension passes data in."
+          },
+          {
+            "name": "window",
+            "message": "Use the element's ownerDocument.defaultView so tests and frames stay isolated."
+          },
+          {
+            "name": "document",
+            "message": "Use the element's ownerDocument so tests and frames stay isolated."
+          },
+          {
+            "name": "localStorage",
+            "message": "Persistence belongs to the extension; core only parses and serializes."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Persistence belongs to the extension; core only parses and serializes."
+          },
+          {
+            "name": "setTimeout",
+            "message": "core has no timers; the extension owns time and passes results in."
+          },
+          {
+            "name": "setInterval",
+            "message": "core has no timers; the extension owns time and passes results in."
+          },
+          {
+            "name": "requestAnimationFrame",
+            "message": "core has no timers; the extension owns time and passes results in."
+          },
+          {
+            "name": "requestIdleCallback",
+            "message": "core has no timers; the extension owns time and passes results in."
+          },
+          {
+            "name": "fetch",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "XMLHttpRequest",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "WebSocket",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "EventSource",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "WebTransport",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "innerHTML",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "outerHTML",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "insertAdjacentHTML",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "setHTMLUnsafe",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "createContextualFragment",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "write",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "writeln",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "parseFromString",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "parseHTMLUnsafe",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "srcdoc",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "fetch",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "property": "sendBeacon",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/extension/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "valibot",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "effect",
+                "message": "The project is plain TypeScript; see docs/decisions.md."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@punchlist/testing",
+                  "@punchlist/testing/*",
+                  "@punchlist/vite-plugin",
+                  "@punchlist/vite-plugin/*"
+                ],
+                "message": "The extension depends only on core; testing is for tests, vite-plugin is for target apps."
+              },
+              {
+                "group": [
+                  "vue",
+                  "vue/*",
+                  "@vue/*",
+                  "preact",
+                  "preact/*",
+                  "react",
+                  "react/*",
+                  "react-dom",
+                  "react-dom/*",
+                  "svelte",
+                  "svelte/*",
+                  "solid-js",
+                  "solid-js/*",
+                  "lit",
+                  "lit/*",
+                  "lit-html",
+                  "lit-html/*",
+                  "reka-ui"
+                ],
+                "message": "Every UI is plain DOM with no framework or component library; see docs/decisions.md (D15, D16)."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "chrome",
+            "message": "Use the browser namespace so one codebase runs in Chromium, Firefox and Safari (D12)."
+          },
+          {
+            "name": "fetch",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "XMLHttpRequest",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "WebSocket",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "EventSource",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "name": "WebTransport",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "innerHTML",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "outerHTML",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "insertAdjacentHTML",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "setHTMLUnsafe",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "createContextualFragment",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "write",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "writeln",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "parseFromString",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "parseHTMLUnsafe",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "srcdoc",
+            "message": "Build DOM with createElement and set text with textContent; page data must never become markup."
+          },
+          {
+            "property": "fetch",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          },
+          {
+            "property": "sendBeacon",
+            "message": "Punchlist makes no network requests (docs/architecture.md)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/vite-plugin/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "valibot",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "effect",
+                "message": "The project is plain TypeScript; see docs/decisions.md."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@punchlist/*"],
+                "message": "vite-plugin ships into target apps and must not pull extension code with it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/testing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "valibot",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "effect",
+                "message": "The project is plain TypeScript; see docs/decisions.md."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@punchlist/extension",
+                  "@punchlist/extension/*",
+                  "@punchlist/vite-plugin",
+                  "@punchlist/vite-plugin/*"
+                ],
+                "message": "testing builds DOM fixtures on top of core only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/test/**", "packages/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "valibot",
+                "message": "Stored data and messages are parsed by hand-written guards in core."
+              },
+              {
+                "name": "effect",
+                "message": "The project is plain TypeScript; see docs/decisions.md."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
+}

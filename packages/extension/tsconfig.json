@@ -1,0 +1,4 @@
+{
+  // The repository strictness first, then the paths and module settings WXT generates on prepare.
+  "extends": ["../../tsconfig.base.json", "./.wxt/tsconfig.json"]
+}

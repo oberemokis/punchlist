@@ -1,0 +1,148 @@
+# Product
+
+Punchlist turns a walk through a live interface into a list of precise change requests for Claude Code. A reviewer (developer, designer, QA, manager) opens any page of the app under review, points at elements, writes what to change, and copies one prompt. Claude Code then finds every element by its component chain and selector, makes the change and runs the tests.
+
+The extension replaces an earlier brief for a "developer mode" built into each app. Why is in [decisions.md](decisions.md#d1-a-browser-extension-instead-of-an-in-app-mode).
+
+Requirements are numbered so that tests, reviews and commits can refer to them (`P-PICK-3`).
+
+## Scope of the first release
+
+In scope:
+
+- Desktop browsers with Manifest V3: Chrome, Edge and Arc; Firefox 140 and later; Safari on macOS (minimum version to be pinned, see [decisions.md](decisions.md#d12-chromium-firefox-and-safari-from-the-first-release)).
+- Any `http(s)` page the user activates the extension on, including content inside the app's own modal dialogs.
+- The top-level frame of the page.
+
+Out of scope for now, each with a reason in [decisions.md](decisions.md#open-questions):
+
+- Mobile browsers (Safari on iOS, Firefox for Android).
+- Elements inside iframes and inside shadow roots of the target page.
+- Touch input.
+- Sharing comments between people, any backend, any network request.
+- Writing to the target repository or starting Claude Code directly.
+
+## Activation (P-ACT)
+
+1. Clicking the toolbar icon toggles Punchlist on the current tab: the overlay and its panel appear or disappear.
+2. Two keyboard commands are registered through the extension commands API and can be rebound by the user in the browser's shortcut settings (`chrome://extensions/shortcuts`, the Firefox add-ons manager); Safari does not allow rebinding:
+   - toggle Punchlist on the current tab;
+   - start or cancel picking.
+   Default keys are proposed in [decisions.md](decisions.md#d8-keyboard-commands) and must be checked against browser shortcuts before release.
+3. Activation needs a user gesture (icon or command). The extension then has access to the tab until it navigates away. After a reload the markers of that page appear again only after a new gesture, unless the user has granted the site permanently (P-ACT-4).
+4. The options page and the panel offer "Always allow on this site". It requests an optional host permission for the current origin; after that Punchlist activates on that origin without a gesture. The user can revoke it in the same place. In Safari the same access can also be granted and revoked in Safari's website settings, and Punchlist follows whatever is granted there.
+5. While Punchlist is active the page shows a small bar at the bottom center: "Punchlist", the number of comments on this page with correct Russian plural forms, the picking command hint, and a close button. The bar and every other overlay node carry `data-punchlist` and are never pickable.
+6. Turning Punchlist off removes every overlay node and every listener and observer from the page. The page must behave exactly as before activation.
+
+## Picking (P-PICK)
+
+1. Starting picking highlights the element under the pointer with an outline and a label: the nearest component name, or the tag if there is none.
+2. A click picks the element and opens the comment form. The click never reaches the page: buttons do not press, links do not navigate, the app's dialogs do not close. While picking, the overlay swallows in the capture phase on `window`: `click`, `pointerdown`, `pointerup`, `mousedown`, `mouseup`, `dblclick`, `contextmenu`, `dragstart`, and `keydown` for `Escape`. Its own handlers are registered before the swallowing listener.
+3. `Escape` cancels picking and is not delivered to the page, so an open app dialog stays open.
+4. Several elements share one comment:
+   - Shift + click adds an element; Shift + click on a picked element removes it.
+   - Shift + drag with the primary button ("brush") picks every element the pointer passes over. An element nested inside an already picked one is not added.
+   - Drag without Shift draws a marquee. On release it picks the visible elements that lie entirely inside it, keeps only the outermost of nested ones, and stops at 30.
+   - Releasing Shift opens the comment form for the collected elements; a marquee opens it immediately on release.
+5. A pointer that moves less than 8 CSS pixels between press and release is a click; more is a drag. The `click` the browser fires after a drag is ignored.
+6. Picked elements without a comment yet are drawn with a check mark and a stronger outline than commented ones.
+7. Text selection, native drag and drop and context menus of the page do not trigger while picking.
+
+## Comment form (P-FORM)
+
+1. The form lives in the panel of the page overlay, the same in every browser. It shows every picked element (tag, visible text, component chain, selector), the page, and a "What to change" field focused on open.
+2. `Cmd+Enter` (`Ctrl+Enter` on other systems) saves. An empty or whitespace-only comment is not saved.
+3. Editing an existing item shows "Delete".
+4. The form works over the app's own modal dialogs: it stays on top, takes focus, keeps it while the app dialog's focus trap is active, and returns focus to the page when closed. Verified in every target browser. See [decisions.md](decisions.md#d13-the-form-the-item-list-and-the-prompt-live-in-the-page-overlay).
+5. Whatever is typed into the form is visible to the page's own scripts, like any text typed on that page.
+
+## Markers (P-MARK)
+
+1. A commented element gets an outline and a round badge with the item number. Clicking the badge opens the item in the panel for editing.
+2. A marker follows its element. While the node is alive it tracks the node itself; after a reload it resolves the stored selector and checks the result against the stored fingerprint (tag, text, component chain). A selector that matches nothing or a different element marks the item "not found on page" in the panel instead of drawing the marker on the wrong element.
+3. Positions update on scroll, resize, `transitionend`, DOM mutations (ignoring the overlay's own nodes, otherwise updates loop), and once per second, never more than once per animation frame. Nothing is observed while Punchlist is off.
+4. Only items of the current page are drawn. The page key is the origin, the path and the query parameters the site settings mark as significant; hash routes count as path.
+
+## Captured data (P-DATA)
+
+For every element:
+
+1. Page: full URL after redaction (P-RED-2), and the page name as the app shows it: `document.title` plus breadcrumbs found by a per-site selector or by `nav[aria-label*="breadcrumb" i]`.
+2. Tag and visible text up to 120 characters. With no text: `aria-label`, then `title`, then `placeholder`. Never the value of a form field.
+3. Component chain from the page down to the element, for example `OrdersView › OrdersTable › UiButton`, without framework wrappers (`Transition`, `KeepAlive`, `RouterView`, `Suspense`, providers and a per-site list). Sources, in order:
+   - `data-component` attributes (from `@punchlist/vite-plugin` or written by hand);
+   - Vue 3: `__vueParentComponent` and the component's `__name` or `name`; present in production only with `__VUE_PROD_DEVTOOLS__`;
+   - React: the `__reactFiber$…` key on the node and the component's `displayName` or `name`; names survive production only with `keepNames`.
+   With no source the chain is empty and the prompt says so.
+4. The shortest CSS selector that matches exactly this one element on the page. It climbs to the nearest `data-testid` or stable `id`; otherwise it uses tag, meaningful class and `:nth-of-type`. It never uses state classes (`is-*`, `*--active`, `*--open` and a per-site list) or generated ids and classes (framework prefixes, hashes, UUIDs and a per-site list).
+5. `data-testid` if present.
+6. Size and place: `120×32 at (840, 212), viewport 1280×900`.
+7. Optionally a cropped screenshot of the element group (P-SHOT), off by default.
+
+## Redaction (P-RED)
+
+Nothing sensitive reaches the prompt, the clipboard or storage.
+
+1. Values of form fields are never read. Password, hidden and payment-related inputs contribute only their tag and label.
+2. URL query parameters on a deny list (`token`, `code`, `password`, `secret`, `key`, `auth`, `session`, `signature` and their variants, plus a per-site list) are replaced by `[redacted]`. The URL fragment is dropped unless it is a hash route.
+3. Visible text that looks like an e-mail, a phone number, a card number or a JWT is masked. A per-site setting can turn text masking off for internal staging apps.
+4. Screenshots are opt-in per item, and the form warns that a screenshot is not redacted.
+
+## Prompt (P-PROMPT)
+
+1. "Prompt" in the panel shows the assembled text with "Copy" and "Clear". "Clear" asks for confirmation and removes the items of the chosen scope (this page or everything).
+2. Default template (Russian, the team's working language; the template is data in `core`):
+
+   ```text
+   Правки интерфейса [project] ([origin]), собраны в Punchlist.
+   По каждому пункту указаны страница, точное место элемента и что сделать. Найди элемент
+   по компонентам и селектору, внеси правку и прогони тесты по правилам CLAUDE.md.
+
+   1. Раздел → Страница — https://…/full-address
+      Элемент: <button> «Оплатить»
+      Компоненты: OrdersView › OrdersTable › UiButton
+      Селектор: [data-testid="pay"]
+      data-testid: pay
+      На экране: 120×32 в (840, 212), окно 1280×900
+      Что сделать: …
+   ```
+
+   An item with several elements lists them as `а)`, `б)`, each with its own data.
+3. The prompt never asks Claude Code to deploy or push; that stays a human decision.
+4. `[project]` comes from the site settings (P-SET-1); without it the origin is used.
+
+## Storage (P-STORE)
+
+1. Items and site settings live in the extension's `storage.local` and survive reloads and browser restarts. Which tabs are active lives in `storage.session` and ends with the browser session.
+2. Stored data carries a schema version and is parsed on every read. Unreadable or invalid data does not break the extension: Punchlist starts empty and keeps the raw value under a backup key so that nothing is lost silently.
+3. Screenshots, when enabled, are stored separately from items, and the panel shows the space they take.
+
+## Site settings (P-SET)
+
+Per origin, on the options page:
+
+1. Project name for the prompt header.
+2. Breadcrumbs selector.
+3. Extra state-class and generated-id patterns for the selector builder.
+4. Extra wrapper component names to skip in chains.
+5. Significant query parameters for the page key and extra parameters to redact.
+6. Text masking on or off.
+7. "Always allow on this site" (P-ACT-4).
+
+## Acceptance
+
+Automated, with the requirement each one covers:
+
+- activation and deactivation leave the page untouched (P-ACT-6);
+- a click while picking does not press a button or follow a link, and `Escape` does not close an app dialog (P-PICK-2, P-PICK-3);
+- Shift + click toggling, brush with nested elements, marquee with nesting and the limit of 30 (P-PICK-4);
+- the 8 px threshold and the trailing click after a drag (P-PICK-5);
+- selector uniqueness on lists, tables, generated ids and state classes (P-DATA-4);
+- component chains for Vue, React and `data-component`, with wrappers removed (P-DATA-3);
+- redaction of form values, URL parameters and text patterns (P-RED);
+- prompt text for one and several elements per item (P-PROMPT-2);
+- persistence across reload, corrupted storage, and a marker that no longer finds its element (P-STORE-2, P-MARK-2).
+
+Automated end-to-end tests run in Chromium only; Playwright cannot load extensions into Firefox or WebKit. The panel's own DOM is also tested in Firefox and WebKit engines, without the extension (D17).
+
+Manual, in Chrome, Edge, Arc, Firefox and Safari with a production build of a target app, before a release: activate with the toolbar icon and with each keyboard command, grant and revoke "Always allow on this site" through the browser's permission prompt; pick a button, a table cell and an element inside an open modal dialog, write the comment for the last one while the dialog is still open, and show the resulting prompt and a screenshot of the page with markers.

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.vitest/
+*.tsbuildinfo
+.playwright-mcp/
+.handoff/
+# WXT build output and generated types
+.output/
+.wxt/
