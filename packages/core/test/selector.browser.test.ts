@@ -29,10 +29,12 @@ const hardCharacter = fc.oneof(
 const hardToken = fc.string({ unit: hardCharacter, maxLength: 6 });
 
 describe("buildSelector in real engines", () => {
-  it("matches exactly the element whatever its ids and classes hold", () => {
+  it("matches exactly the element whatever its ids, classes and test ids hold", () => {
     const classes = hardToken.filter((value) => value !== "" && !ASCII_WHITESPACE.test(value));
+    // Mixed with common values so that hard test ids also repeat and need :nth-of-type.
+    const testIds = fc.oneof(hardToken, fc.constantFrom("row", "pay"));
     fc.assert(
-      fc.property(specArbitrary(hardToken, classes), (specs) => {
+      fc.property(specArbitrary({ ids: hardToken, classes, testIds }), (specs) => {
         const doc = page(...specs);
         for (const element of everyElement(doc)) {
           const selector = selectorOf(element);

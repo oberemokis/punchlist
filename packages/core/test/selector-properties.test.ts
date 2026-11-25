@@ -22,7 +22,7 @@ describe("buildSelector on generated pages", () => {
   it("matches exactly the element and never uses state or generated tokens", () => {
     const classes = fc.constantFrom(...MEANINGFUL_CLASSES, ...FORBIDDEN_CLASSES);
     fc.assert(
-      fc.property(specArbitrary(fc.constantFrom(...IDS), classes), (specs) => {
+      fc.property(specArbitrary({ ids: fc.constantFrom(...IDS), classes }), (specs) => {
         const doc = page(...specs);
         for (const element of everyElement(doc)) {
           const selector = selectorOf(element);
@@ -50,7 +50,7 @@ describe("buildSelector on generated pages", () => {
           !/\s/.test(value) && !C1_CONTROL.test(value) && escapeIdentifier(value) === value,
       );
     fc.assert(
-      fc.property(specArbitrary(token, token), (specs) => {
+      fc.property(specArbitrary({ ids: token, classes: token }), (specs) => {
         const doc = page(...specs);
         for (const element of everyElement(doc)) {
           const selector = selectorOf(element);
