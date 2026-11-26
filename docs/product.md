@@ -107,7 +107,7 @@ Nothing sensitive reaches the prompt, the clipboard or storage.
       Что сделать: …
    ```
 
-   An item with several elements lists them as `а)`, `б)`, each with its own data.
+   An item with several elements lists them as `а)`, `б)`, each with its own data; an element picked on another page than the first one gets its own "Страница:" line. Items are numbered 1, 2, 3 in the prompt in list order, whatever their badge numbers. The page name is the breadcrumbs followed by the page title, unless the title repeats the last crumb; without either only the address is shown. Without a component chain the line reads "Компоненты: не определены"; without text the element line shows only the tag. Line breaks in page data are flattened to spaces, so page text cannot start a line of its own; a multi-line comment keeps its lines, indented under "Что сделать:". With several sites the header lists each one once.
 3. The prompt never asks Claude Code to deploy or push; that stays a human decision.
 4. `[project]` comes from the site settings (P-SET-1); without it the origin is used.
 

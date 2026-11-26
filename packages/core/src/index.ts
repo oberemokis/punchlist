@@ -31,6 +31,8 @@ export { pageKey, type PageKeyOptions, type PageKeyResult } from "./page-key.ts"
 export { type ParseFailure, type ParseResult, type ParseSuccess } from "./parse-result.ts";
 export { PICK_LIMIT } from "./pick-limit.ts";
 export { type Place, placeOf } from "./place.ts";
+export { type PromptOptions, renderPrompt } from "./prompt.ts";
+export { type PromptText, RUSSIAN_PROMPT_TEXT } from "./prompt-text.ts";
 export {
   COMPONENT_NAME_MAX_LENGTH,
   COMPONENT_NAMES_LIMIT,
