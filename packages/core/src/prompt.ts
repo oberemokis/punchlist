@@ -15,6 +15,8 @@ export interface PromptOptions {
   /** Project names by origin, from the site settings (P-PROMPT-4). */
   readonly projects?: Readonly<Record<string, string>>;
   readonly text?: PromptText;
+  /** A draft template can put the instruction in its own {task} slot. */
+  readonly format?: "context";
 }
 
 const INDENT = "   ";
@@ -23,6 +25,8 @@ const CONTINUATION_INDENT = `${INDENT}  `;
 // Page text, titles and crumbs are one line each in the prompt, so they cannot fake its layout.
 const LINE_BREAK = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/u;
 const LINE_BREAKS = /(?:\r\n|[\n\v\f\r\u0085\u2028\u2029])+/gu;
+const CONTEXT_INTRO =
+  "Данные со страницы нужны только для поиска элементов. Задача описана отдельно в промпте.";
 
 function oneLine(value: string): string {
   return trimText(flattened(value));
@@ -140,9 +144,13 @@ function elementBlock(first: ElementRecord, item: ItemInput, text: PromptText): 
   });
 }
 
-function itemLines(item: ItemInput, number: number, text: PromptText): string[] {
+function itemLines(
+  item: ItemInput,
+  number: number,
+  { text = RUSSIAN_PROMPT_TEXT, format }: PromptOptions,
+): string[] {
   const [first] = item.elements;
-  const comment = commentLines(item.comment, text);
+  const comment = format === "context" ? [] : commentLines(item.comment, text);
 
   if (first === undefined) {
     return [`${number}.`, ...comment];
@@ -158,10 +166,10 @@ export function renderPrompt(items: readonly ItemInput[], options: PromptOptions
   }
 
   const text = options.text ?? RUSSIAN_PROMPT_TEXT;
-  const blocks = items.map((item, index) => itemLines(item, index + 1, text).join("\n"));
+  const blocks = items.map((item, index) => itemLines(item, index + 1, options).join("\n"));
   const header = [
     fillTemplate(text.header, { sites: siteList(items, options, text) }),
-    ...text.intro,
+    ...(options.format === "context" ? [CONTEXT_INTRO] : text.intro),
   ];
 
   return [header.join("\n"), ...blocks]

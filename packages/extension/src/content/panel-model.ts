@@ -18,6 +18,7 @@ export interface FormModel {
   readonly pageMoved: boolean;
   readonly owner: string | null;
   readonly notice: Notice;
+  readonly prompt: DraftPromptModel;
 }
 
 export interface ListRow {
@@ -38,6 +39,12 @@ export interface PromptModel {
   readonly text: string;
   readonly templates: readonly PromptTemplate[];
   readonly templatesFailed: boolean;
+}
+
+export interface DraftPromptModel extends Omit<PromptModel, "kind"> {
+  readonly kind: "draft-prompt";
+  readonly task: string;
+  readonly context: string;
 }
 
 export type PanelModel = { readonly kind: "closed" } | FormModel | ListModel | PromptModel;

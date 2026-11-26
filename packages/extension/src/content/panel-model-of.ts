@@ -1,4 +1,11 @@
-import { renderPrompt, type Item, type OverlayState, type PromptTemplate } from "@punchlist/core";
+import {
+  renderPrompt,
+  trimText,
+  type ElementRecord,
+  type Item,
+  type OverlayState,
+  type PromptTemplate,
+} from "@punchlist/core";
 
 import type { PanelModel, PickedRow } from "./panel-model.ts";
 
@@ -9,6 +16,7 @@ export interface PanelSource {
   readonly templates: readonly PromptTemplate[];
   readonly templatesFailed: boolean;
   readonly rowOf: (target: number) => PickedRow;
+  readonly recordOf: (target: number) => ElementRecord | undefined;
   readonly pageMoved: boolean;
   readonly owner: string | null;
   readonly deleteFailed: boolean;
@@ -27,6 +35,7 @@ export function panelModelOf({
   templates,
   templatesFailed,
   rowOf,
+  recordOf,
   pageMoved,
   owner,
   deleteFailed,
@@ -36,7 +45,13 @@ export function panelModelOf({
     case "off":
     case "picking":
       return CLOSED;
-    case "editing":
+    case "editing": {
+      const task = trimText(state.draft.comment);
+      const elements = state.picked.flatMap((target) => recordOf(target) ?? []);
+      const draft =
+        pageMoved || owner === null || task === "" || elements.length === 0
+          ? []
+          : [{ id: state.draft.itemId ?? "draft", comment: task, elements }];
       return {
         kind: "form",
         stored: state.draft.original !== null,
@@ -46,7 +61,16 @@ export function panelModelOf({
         pageMoved,
         owner,
         notice: state.notice,
+        prompt: {
+          kind: "draft-prompt",
+          text: renderPrompt(draft),
+          context: renderPrompt(draft, { format: "context" }),
+          task,
+          templates,
+          templatesFailed,
+        },
       };
+    }
     case "idle":
       switch (state.panel) {
         case "closed":

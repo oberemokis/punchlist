@@ -6,6 +6,7 @@ import {
   click,
   fakePorts,
   field,
+  pageButton,
   panel,
   savedItem,
   settle,
@@ -28,7 +29,7 @@ function storedHistory(): unknown {
   return { version: ITEMS_VERSION, items: { [page]: items } };
 }
 
-function control<T extends "input" | "select" | "textarea">(
+function control<T extends "details" | "input" | "select" | "textarea">(
   tag: T,
   selector: string,
 ): HTMLElementTagNameMap[T] {
@@ -37,6 +38,77 @@ function control<T extends "input" | "select" | "textarea">(
   if (element === undefined) throw new Error(`No ${tag} matching ${selector}`);
   return element;
 }
+
+it("previews a draft in its template and copies the same text without saving", async () => {
+  const target = pageButton();
+  const ports = fakePorts();
+  const copied: string[] = [];
+  const shown = start({
+    ...ports,
+    loadTemplates: async () => ({
+      version: 1,
+      templates: [
+        { id: "task", name: "Task and context", body: "Задача: {task}\n\n{prompt}" },
+        { id: "wrapper", name: "Context wrapper", body: "Ревью\n\n{prompt}" },
+      ],
+    }),
+    copy: async (text) => {
+      copied.push(text);
+      return true;
+    },
+  });
+  shown.command("pick:start");
+  click(target);
+  await settle();
+
+  const template = control("select", "select");
+  template.value = "task";
+  template.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(button("Скопировать").disabled).toBe(true);
+  field().value = "Проверить мобильную версию";
+  field().dispatchEvent(new Event("input", { bubbles: true }));
+  control("details", ".draft-preview").open = true;
+
+  const preview = control("textarea", ".prompt");
+  expect(preview.value).toMatch(/^Задача: Проверить мобильную версию\n/u);
+  expect(preview.value).toContain("Оплатить");
+  expect(preview.value).not.toContain("Что сделать:");
+  button("Скопировать").click();
+  await settle();
+  expect(copied).toEqual([preview.value]);
+  expect(ports.sent).toEqual([]);
+
+  template.value = "wrapper";
+  template.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(preview.value).toMatch(/^Ревью\n/u);
+  expect(preview.value).toContain("Что сделать: Проверить мобильную версию");
+  button("Добавить несколько").click();
+  button("Отмена").click();
+  expect(control("details", ".draft-preview").open).toBe(true);
+  control("textarea", ".prompt").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }),
+  );
+  expect(savedItem(ports).comment).toBe("Проверить мобильную версию");
+});
+
+it("keeps a clipboard refusal visible when the draft preview was collapsed while copying", async () => {
+  const target = pageButton();
+  const pending = Promise.withResolvers<boolean>();
+  start({ ...fakePorts(), copy: () => pending.promise }).command("pick:start");
+  click(target);
+  field().value = "Update";
+  field().dispatchEvent(new Event("input", { bubbles: true }));
+  const preview = control("details", ".draft-preview");
+  preview.open = true;
+  button("Скопировать").click();
+  preview.open = false;
+  pending.resolve(false);
+  await settle();
+
+  const status = panel().querySelector(".copy-status");
+  expect(status?.textContent).toContain("Откройте предпросмотр");
+  expect(preview.contains(status ?? null)).toBe(false);
+});
 
 it("keeps picking until Done, toggles repeated clicks off, and saves the remaining elements together", () => {
   document.body.innerHTML =

@@ -6,28 +6,40 @@ body {
 }
 
 main {
-  width: min(100% - 32px, 42rem);
-  margin: 40px auto;
+  width: min(100% - 32px, 650px);
+  margin: clamp(24px, 7vw, 64px) auto;
 }
 header {
-  margin-bottom: 20px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  text-align: center;
 }
 h1 {
-  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-size: clamp(26px, 5vw, 34px);
   line-height: 1.2;
   letter-spacing: -0.035em;
-  margin: 6px 0;
-}
-p {
   margin: 0;
 }
-.eyebrow {
-  font-weight: 600;
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
 }
 .card {
   display: grid;
-  gap: 16px;
-  padding: 20px;
+  gap: 18px;
+  padding: clamp(16px, 5vw, 28px);
+}
+.editor-heading {
+  display: grid;
+  gap: 3px;
 }
 fieldset {
   border: 0;
@@ -35,12 +47,42 @@ fieldset {
   margin: 0;
   min-width: 0;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 textarea {
-  font-family: ui-monospace, Menlo, monospace;
+  font:
+    13px/1.55 ui-monospace,
+    Menlo,
+    monospace;
+}
+.placeholder-help {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+}
+dl > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 10px 12px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 8px;
 }
 code {
-  padding: 0.1em 0.2em;
-  border-radius: 3px;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.editor-footer {
+  padding-top: 16px;
+  border-top-width: 1px;
+  border-top-style: solid;
+}
+.editor-footer .primary {
+  margin-inline-start: auto;
 }

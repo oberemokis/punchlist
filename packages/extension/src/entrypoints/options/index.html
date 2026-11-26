@@ -9,13 +9,15 @@
   <body>
     <main>
       <header>
-        <p class="eyebrow">Punchlist</p>
+        <p class="brand">Punchlist</p>
         <h1>Шаблоны промпта</h1>
-        <p class="muted">
-          Задайте формат для промптов из одного, нескольких или всех комментариев.
-        </p>
+        <p class="muted">Настройте формат промпта для нового комментария или записей из истории.</p>
       </header>
-      <section class="card" aria-label="Редактор шаблонов">
+      <section class="card" aria-labelledby="editor-title">
+        <div class="editor-heading">
+          <h2 id="editor-title">Редактор шаблонов</h2>
+          <p class="muted">Выберите сохранённый шаблон или создайте новый.</p>
+        </div>
         <label>
           Шаблон
           <select id="templates" disabled>
@@ -32,14 +34,22 @@
               Текст шаблона
               <textarea id="body" rows="8" required aria-describedby="placeholders"></textarea>
             </label>
-            <p id="placeholders" class="muted">
-              <code>{prompt}</code> — место для комментариев и данных об элементах (обязательно).
-              <code>{task}</code> — место для текста задачи, который вы введёте при копировании.
-              Каждый маркер можно использовать один раз.
-            </p>
-            <div class="actions">
-              <button class="primary" type="submit">Сохранить шаблон</button>
+            <div id="placeholders" class="placeholder-help">
+              <p class="muted">Каждый маркер можно использовать один раз.</p>
+              <dl>
+                <div>
+                  <dt><code>{prompt}</code></dt>
+                  <dd>Комментарии и данные об элементах. Обязательный маркер.</dd>
+                </div>
+                <div>
+                  <dt><code>{task}</code></dt>
+                  <dd>Текст из поля «Что сделать» или дополнительная задача из истории.</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="editor-footer actions">
               <button id="delete" class="danger" type="button" hidden>Удалить шаблон</button>
+              <button class="primary" type="submit">Сохранить шаблон</button>
             </div>
           </fieldset>
         </form>

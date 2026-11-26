@@ -1,5 +1,6 @@
 import {
   emptyItems,
+  isBlankText,
   INITIAL_OVERLAY_STATE,
   parseStoredTemplates,
   transition,
@@ -131,7 +132,17 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   }
 
   function canCopy(): boolean {
-    return !refreshPage() && state.mode === "idle" && state.panel === "prompt";
+    if (refreshPage()) return false;
+    if (state.mode === "editing") {
+      return (
+        selectionPage !== null &&
+        selectionPage.key !== null &&
+        selectionPage.route === shownPage.route &&
+        state.picked.length > 0 &&
+        !isBlankText(state.draft.comment)
+      );
+    }
+    return state.mode === "idle" && state.panel === "prompt";
   }
 
   function openPrompt(ids?: readonly string[]): void {
@@ -184,6 +195,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
         templates,
         templatesFailed,
         rowOf: rows.rowOf,
+        recordOf: (target) => targets.get(target)?.record,
         pageMoved: selectionPage !== null && selectionPage.route !== shownPage.route,
         owner: selectionPage?.key ?? null,
         deleteFailed,

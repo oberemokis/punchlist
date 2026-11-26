@@ -55,11 +55,16 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   let prompt: PromptBody | null = null;
   const selected = new Set<string>();
   const promptDraft = { templateId: "", task: "" };
+  const formPrompt = { templateId: "", task: "" };
+  let previewOpen = false;
 
   function resetReview(): void {
     selected.clear();
     promptDraft.templateId = "";
     promptDraft.task = "";
+    previewOpen = false;
+    const disclosure = form?.root.querySelector("details");
+    if (disclosure !== null && disclosure !== undefined) disclosure.open = false;
   }
 
   for (const type of CONTAINED) root.addEventListener(type, (event) => event.stopPropagation());
@@ -81,6 +86,7 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   });
 
   function rebuild(model: PanelModel): void {
+    previewOpen = form?.root.querySelector("details")?.open ?? previewOpen;
     form = null;
     list = null;
     prompt = null;
@@ -90,7 +96,18 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
         root.replaceChildren();
         return;
       case "form":
-        form = buildForm(build, model, actions);
+        form = buildForm({
+          build,
+          model,
+          actions,
+          prompt: buildPrompt({
+            build,
+            initial: model.prompt,
+            actions,
+            draft: formPrompt,
+            previewOpen,
+          }),
+        });
         root.replaceChildren(form.root);
         return;
       case "list":

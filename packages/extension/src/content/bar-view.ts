@@ -72,27 +72,33 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     className: "bar",
     attributes: { role: "toolbar", "aria-label": "Punchlist" },
     children: [
-      build("strong", { text: "Punchlist" }),
-      count,
+      build("div", {
+        className: "bar-header",
+        children: [
+          build("div", {
+            className: "bar-identity",
+            children: [build("strong", { className: "brand", text: "Punchlist" }), count],
+          }),
+          close,
+        ],
+      }),
+      build("div", { className: "bar-actions", children: [pick, multiple, done, list] }),
       hint,
-      pick,
-      multiple,
-      done,
-      list,
-      close,
     ],
   });
 
   function show(model: BarModel): void {
+    root.classList.toggle("picking", model.picking);
     count.textContent = commentCount(model.count);
     hint.textContent = hintOf(model);
     pick.textContent = model.picking ? "Отмена" : "Выбрать";
+    pick.classList.toggle("primary", !model.picking);
     pick.disabled = model.stale && !model.picking;
     multiple.hidden = model.picking;
     multiple.disabled = model.stale;
     done.hidden = !model.multiple;
     done.disabled = model.stale || model.pickedCount === 0;
-    list.disabled = model.picking;
+    list.hidden = model.picking;
   }
 
   return { root, show };

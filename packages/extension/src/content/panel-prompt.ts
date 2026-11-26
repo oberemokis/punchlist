@@ -1,30 +1,40 @@
 import { renderPromptTemplate, TEMPLATE_TEXT_LENGTH } from "@punchlist/core";
 
 import type { Build } from "./build.ts";
-import type { PromptActions, PromptModel } from "./panel-model.ts";
+import type { DraftPromptModel, PromptActions, PromptModel } from "./panel-model.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
 // The prompt of this page's items, read-only, with a copy button (P-PROMPT-1). When the
 // clipboard refuses, the text is selected so the user can copy it with the keyboard.
 const COPIED = "Скопировано.";
 const COPY_REFUSED = "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.";
+const COPY_HIDDEN = "Браузер не дал скопировать. Откройте предпросмотр, чтобы скопировать текст.";
+type PromptContent = PromptModel | DraftPromptModel;
 
 export interface PromptBody {
   readonly root: HTMLElement;
-  update(model: PromptModel): void;
+  update(model: PromptContent): void;
 }
 
 interface PromptSetup {
   readonly build: Build;
-  readonly initial: PromptModel;
+  readonly initial: PromptContent;
   readonly actions: PromptActions;
   readonly draft: { templateId: string; task: string };
+  readonly previewOpen?: boolean;
 }
 
-export function buildPrompt({ build, initial, actions, draft }: PromptSetup): PromptBody {
+export function buildPrompt({
+  build,
+  initial,
+  actions,
+  draft,
+  previewOpen,
+}: PromptSetup): PromptBody {
   let model = initial;
   let previewText = "";
   let optionsFailed = false;
+  const inForm = initial.kind === "draft-prompt";
   const template = build("select");
   const task = build("textarea", {
     className: "prompt-task",
@@ -41,7 +51,7 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
   const templateStatus = build("p", { className: "notice", attributes: { role: "status" } });
   const text = build("textarea", {
     className: "prompt",
-    attributes: { rows: "14", readonly: "", "aria-label": "Промпт" },
+    attributes: { rows: "12", readonly: "", "aria-label": "Промпт" },
   });
   text.addEventListener("copy", (event) => {
     event.stopPropagation();
@@ -54,7 +64,9 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
   const status = build("p", { className: "notice copy-status", attributes: { role: "status" } });
   const empty = build("p", {
     className: "muted",
-    text: "В списке больше нет выбранных комментариев.",
+    text: inForm
+      ? "Предпросмотр появится, когда есть выбранный элемент и текст задачи."
+      : "В списке больше нет выбранных комментариев.",
   });
   const copyButton = build("button", {
     text: "Скопировать",
@@ -65,14 +77,20 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
 
   function updatePreview(): void {
     const selected = model.templates.find(({ id }) => id === draft.templateId);
-    taskLabel.hidden = selected === undefined || !selected.body.includes("{task}");
-    const nextText = renderPromptTemplate(selected, { prompt: model.text, task: draft.task });
+    const hasTask = selected?.body.includes("{task}") === true;
+    taskLabel.hidden = inForm || !hasTask;
+    const values =
+      model.kind === "draft-prompt"
+        ? { prompt: hasTask ? model.context : model.text, task: model.task }
+        : { prompt: model.text, task: draft.task };
+    const nextText = renderPromptTemplate(selected, values);
     if (previewText !== nextText) {
       previewText = nextText;
       text.value = nextText;
       status.textContent = "";
     }
     empty.hidden = nextText !== "";
+    previewLabel.hidden = inForm && nextText === "";
     copyButton.disabled = nextText === "";
   }
 
@@ -84,7 +102,7 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
         : "";
   }
 
-  function update(next: PromptModel): void {
+  function update(next: PromptContent): void {
     if (next.templates !== model.templates || template.options.length === 0) {
       const options = next.templates.map(({ id, name }) =>
         build("option", { text: name, attributes: { value: id } }),
@@ -94,8 +112,8 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
         ...options,
       );
       if (!next.templates.some(({ id }) => id === draft.templateId)) draft.templateId = "";
-      template.value = draft.templateId;
     }
+    if (template.value !== draft.templateId) template.value = draft.templateId;
     model = next;
     updateStatus();
     updatePreview();
@@ -118,11 +136,6 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
     updatePreview();
   });
 
-  function selectPrompt(): void {
-    text.focus();
-    text.select();
-  }
-
   async function copy(): Promise<void> {
     const value = previewText;
     status.textContent = "";
@@ -135,8 +148,14 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
       return;
     }
 
-    selectPrompt();
     status.classList.remove("muted");
+    if (inForm && !disclosure.open) {
+      status.textContent = COPY_HIDDEN;
+      return;
+    }
+
+    text.focus();
+    text.select();
     status.textContent = COPY_REFUSED;
   }
 
@@ -147,44 +166,80 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
     updateStatus();
   }
 
-  const root = build("section", {
-    className: "prompt-view",
+  const templateControls = build("div", {
+    className: "template-controls",
     children: [
-      build("h2", { text: "Промпт" }),
-      build("div", {
-        className: "template-controls",
-        children: [
-          build("label", { children: [build("span", { text: "Шаблон" }), template] }),
-          build("button", {
-            text: "Настроить шаблоны",
-            attributes: { type: "button" },
-            onClick: () => void openOptions(),
-          }),
-        ],
+      build("label", { children: [build("span", { text: "Шаблон" }), template] }),
+      build("button", {
+        text: "Настроить шаблоны",
+        attributes: { type: "button" },
+        onClick: () => void openOptions(),
       }),
-      templateStatus,
-      taskLabel,
-      empty,
-      text,
-      status,
+    ],
+  });
+  const previewLabel = build("label", {
+    children: [build("span", { text: "Итоговый текст" }), text],
+  });
+  const disclosure = build("details", {
+    className: "draft-preview",
+    children: [
+      build("summary", { text: "Предпросмотр промпта" }),
       build("div", {
-        className: "actions",
+        className: "draft-result",
         children: [
-          copyButton,
-          build("button", {
-            text: "К списку",
-            attributes: { type: "button" },
-            onClick: () => actions.openList(),
-          }),
-          build("button", {
-            text: "Закрыть",
-            attributes: { type: "button" },
-            onClick: () => actions.close(),
-          }),
+          empty,
+          previewLabel,
+          build("div", { className: "actions", children: [copyButton] }),
         ],
       }),
     ],
   });
+  disclosure.open = previewOpen ?? false;
+  const root = inForm
+    ? build("div", {
+        className: "draft-prompt",
+        children: [templateControls, templateStatus, disclosure, status],
+      })
+    : build("section", {
+        className: "prompt-view",
+        children: [
+          build("header", {
+            className: "panel-header",
+            children: [
+              build("h2", { text: "Промпт" }),
+              build("p", { className: "muted", text: "Проверьте текст перед копированием." }),
+            ],
+          }),
+          templateControls,
+          templateStatus,
+          taskLabel,
+          empty,
+          previewLabel,
+          status,
+          build("div", {
+            className: "panel-footer",
+            children: [
+              build("button", {
+                text: "К списку",
+                className: "quiet",
+                attributes: { type: "button" },
+                onClick: () => actions.openList(),
+              }),
+              build("div", {
+                className: "actions",
+                children: [
+                  build("button", {
+                    text: "Закрыть",
+                    attributes: { type: "button" },
+                    onClick: () => actions.close(),
+                  }),
+                  copyButton,
+                ],
+              }),
+            ],
+          }),
+        ],
+      });
   update(initial);
   return { root, update };
 }

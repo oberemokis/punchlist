@@ -10,22 +10,57 @@
   color: #18181b;
   background-color: #fff;
   border: 1px solid #dedee3;
-  border-radius: 10px;
+  border-radius: 14px;
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.06),
-    0 12px 32px rgb(0 0 0 / 0.12);
+    0 12px 36px rgb(0 0 0 / 0.12);
 }
 
 body,
 .count,
+.history-controls,
+.empty,
 code {
   color: #18181b;
   background-color: #f4f4f5;
 }
 
 .count,
+.element,
+.panel-header,
+.panel-footer,
+.draft-preview,
+.items li,
+.placeholder-help dl > div,
+.editor-footer {
+  border-color: #dedee3;
+}
+
+.count,
 .element {
   border: 1px solid #dedee3;
+}
+
+.items li:has(input:checked) {
+  border-color: #c4b5fd;
+  background-color: #f5f3ff;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.brand::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: #7c3aed;
 }
 
 * {
@@ -50,13 +85,15 @@ textarea {
   border: 1px solid #d4d4d8;
   border-radius: 8px;
   background-color: #fff;
-  padding: 0.5em 0.75em;
-  min-height: 34px;
+  padding: 7px 11px;
+  min-height: 36px;
 }
 
 button {
   cursor: pointer;
   font-weight: 550;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 button:where(:not(.primary)):hover:enabled {
   background-color: #f4f4f5;
@@ -77,10 +114,21 @@ button.danger {
   color: #b42318;
 }
 button.close,
-button.remove {
+button.remove,
+button.quiet {
   border-color: transparent;
   background-color: transparent;
-  font-size: 17px;
+}
+button.close,
+button.remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 19px;
 }
 
 :is(button, input, select, textarea):focus-visible {
@@ -102,6 +150,8 @@ textarea {
 }
 textarea {
   resize: vertical;
+  display: block;
+  line-height: 1.5;
 }
 label {
   display: grid;
@@ -125,8 +175,7 @@ label.checkbox-label {
 .hint,
 .item-page,
 .element-selector,
-.history-controls,
-.eyebrow {
+.history-controls {
   color: #62626a;
 }
 .notice {
@@ -153,8 +202,23 @@ label.checkbox-label {
   .panel,
   .card,
   .count,
-  .element {
+  .element,
+  .panel-header,
+  .panel-footer,
+  .draft-preview,
+  .items li,
+  .placeholder-help dl > div,
+  .editor-footer {
     border-color: #3f3f46;
+  }
+
+  .items li:has(input:checked) {
+    border-color: #6d4bb7;
+    background-color: #2c2142;
+  }
+
+  .brand::before {
+    background-color: #a78bfa;
   }
 
   body,
@@ -164,6 +228,8 @@ label.checkbox-label {
 
   body,
   code,
+  .history-controls,
+  .empty,
   .count {
     background-color: #27272a;
   }
@@ -192,7 +258,8 @@ label.checkbox-label {
   }
 
   button.close,
-  button.remove {
+  button.remove,
+  button.quiet {
     border-color: transparent;
     background-color: transparent;
   }
@@ -212,7 +279,6 @@ label.checkbox-label {
   .item-page,
   .element-selector,
   .history-controls,
-  .eyebrow,
   .notice.muted {
     color: #b4b4bc;
   }

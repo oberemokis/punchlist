@@ -89,21 +89,27 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
   const root = build("section", {
     className: "list",
     children: [
-      build("h2", { text: "Комментарии на странице" }),
+      build("header", {
+        className: "panel-header",
+        children: [
+          build("h2", { text: "Комментарии на странице" }),
+          build("p", { className: "muted", text: "Выберите, какие записи включить в промпт." }),
+        ],
+      }),
       empty,
       controls,
       items,
       notice,
       build("div", {
-        className: "actions",
+        className: "panel-footer",
         children: [
-          selectedPrompt,
-          prompt,
           build("button", {
             text: "Закрыть",
+            className: "quiet",
             attributes: { type: "button" },
             onClick: () => actions.close(),
           }),
+          build("div", { className: "actions", children: [prompt, selectedPrompt] }),
         ],
       }),
     ],
