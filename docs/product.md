@@ -40,6 +40,7 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 2. A click picks the element and opens the comment form. While picking, the overlay cancels default actions and stops events at `window` in the capture phase: `click`, `pointerdown`, `pointerup`, `mousedown`, `mouseup`, `dblclick`, `contextmenu`, `dragstart`, and `keydown` for `Escape`. Listeners already registered on `window` in the capture phase can run first.
 3. `Escape` cancels picking and does not reach the app's dialog. The same `window` capture limitation applies.
 4. Several elements share one comment:
+   - "Select multiple" starts a mode where each click adds or removes an element without holding a key. The toolbar shows the selection count and its limit, and "Done" or `Enter` opens one form for the selection. The form's "Add multiple" enters the same mode; "Cancel" or `Escape` restores the selection from before picking.
    - Shift + click adds an element; Shift + click on a picked element removes it.
    - Shift + drag with the primary button ("brush") picks every element the pointer passes over. An element nested inside an already picked one is not added.
    - Drag without Shift draws a marquee. On release it picks the visible elements that lie entirely inside it, keeps only the outermost of nested ones, and stops at 30.
@@ -55,6 +56,7 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 3. Editing an existing item shows "Delete". Saves and deletes do not overwrite changes from another tab. A draft stays tied to the page where it was started; if a single-page app changes routes while the form is open, the user can discard the draft or return to the original page to save it. A prompt closes when its page changes.
 4. The form can open above an app's own modal dialog. Its focus guard runs before listeners further down the event path, but an earlier capture listener on `window` can still act first. See [decisions.md](decisions.md#d13-the-form-the-item-list-and-the-prompt-live-in-the-page-overlay).
 5. The panel uses a closed shadow root. The page's capture-phase listeners can still observe keyboard events, so the panel is not for secret text.
+6. The toolbar, panel and template editor use a shadcn/ui-inspired visual style with neutral surfaces, outline and primary actions, keyboard focus rings, and light and dark palettes.
 
 ## Markers (P-MARK)
 
@@ -90,7 +92,7 @@ Nothing sensitive reaches the prompt, the clipboard or storage.
 
 ## Prompt (P-PROMPT)
 
-1. "Prompt" in the panel shows the assembled text with "Copy". If the Clipboard API is unavailable or refuses a write, the panel selects the text for manual copying. The planned "Clear" action asks for confirmation and removes the items of the chosen scope (this page or everything).
+1. The current page's history can preview all comments or a checked subset. "Select all" toggles every row; checked rows retain their list order in the combined prompt. Returning from the preview to the list keeps the checked rows, the chosen template and the task text until the panel closes or the page changes. The prompt preview shows the assembled text with "Copy". If the Clipboard API is unavailable or refuses a write, the panel selects the text for manual copying. The planned "Clear" action asks for confirmation and removes the items of the chosen scope (this page or everything).
 2. Default template (Russian, the team's working language; the template is data in `core`):
 
    ```text
@@ -111,11 +113,12 @@ Nothing sensitive reaches the prompt, the clipboard or storage.
    An item with several elements lists them as `а)`, `б)`, each with its own data; an element picked on another page than the first one gets its own "Страница:" line. Items are numbered 1, 2, 3 in the prompt in list order, whatever their badge numbers. The page name is the breadcrumbs followed by the page title, unless the title repeats the last crumb; without either only the address is shown. Without a component chain the line reads "Компоненты: не определены"; without text the element line shows only the tag. Line breaks in page data are flattened to spaces, so page text cannot start a line of its own; a multi-line comment keeps its lines, indented under "Что сделать:". With several sites the header lists each one once.
 3. The prompt never asks Claude Code to deploy or push; that stays a human decision.
 4. `[project]` comes from the site settings (P-SET-1); without it the origin is used.
+5. The options page creates, edits and deletes named reusable prompt templates. A custom template contains exactly one `{prompt}` for the assembled history and can contain one `{task}` for extra instructions typed in the preview. The standard prompt remains available; applying a template does not edit the saved comments.
 
 ## Storage (P-STORE)
 
-1. Items and site settings live in the extension's `storage.local` and survive reloads and browser restarts. Which tabs are active lives in `storage.session` and ends with the browser session.
-2. Stored data carries a schema version and is parsed on every read. Unreadable or invalid data does not break the extension: Punchlist starts empty and keeps the raw value under a backup key so that nothing is lost silently.
+1. Items, prompt templates and site settings live in the extension's `storage.local` and survive reloads and browser restarts. Which tabs are active lives in `storage.session` and ends with the browser session.
+2. Stored data carries a schema version and is parsed on every read. Unreadable or invalid items or site settings do not break the extension: Punchlist starts empty and keeps the raw value under a backup key so that nothing is lost silently. Unreadable templates are left intact, and the editor shows a load error.
 3. Screenshots, when enabled, are stored separately from items, and the panel shows the space they take.
 
 ## Site settings (P-SET)

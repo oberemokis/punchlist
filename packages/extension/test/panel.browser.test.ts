@@ -5,6 +5,8 @@ import { userEvent } from "vitest/browser";
 import { createOverlay, type Overlay } from "../src/content/overlay.ts";
 import { HOST_SELECTOR } from "../src/content/overlay-ui.ts";
 import type { OverlayPorts } from "../src/content/overlay-ports.ts";
+import theme from "../src/ui/theme.css?inline";
+import { clickOverlay } from "./click-overlay.ts";
 import { shadow } from "./overlay-shadow.ts";
 
 // The panel in real engines (D17, layer 3): a native modal dialog above the app's own modal,
@@ -14,6 +16,8 @@ import { shadow } from "./overlay-shadow.ts";
 const PORTS: OverlayPorts = {
   send: () => new Promise<boolean>(() => undefined),
   loadItems: async () => undefined,
+  loadTemplates: async () => undefined,
+  watchTemplates: () => () => {},
   watchItems: () => () => undefined,
   copy: async () => true,
   newId: () => "request-1",
@@ -83,6 +87,69 @@ describe("the panel in a real engine", () => {
     expect(field.value).toBe("Синяя");
     expect(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)).toBe(
       document.querySelector(HOST_SELECTOR),
+    );
+  });
+
+  it("finishes adding multiple elements with Enter while an app modal stays open", async () => {
+    history.replaceState(null, "", "/orders");
+    const pay = appModal();
+    const target = document.createElement("button");
+    target.textContent = "Другой элемент";
+    pay.after(target);
+    await pickAndWrite(pay, "Синяя");
+    const add = [...shadow().querySelectorAll("button")].find(
+      (button) => button.textContent === "Добавить несколько",
+    );
+    if (add === undefined) throw new Error("No add-multiple button");
+    await clickOverlay(add);
+    expect(part<HTMLDialogElement>("dialog.panel").open).toBe(false);
+
+    await userEvent.click(target);
+    await userEvent.keyboard("{Enter}");
+
+    expect(document.querySelector("body dialog")?.matches(":modal")).toBe(true);
+    expect(part<HTMLDialogElement>("dialog.panel").open).toBe(true);
+    expect(part<HTMLTextAreaElement>("textarea").value).toBe("Синяя");
+    expect([...shadow().querySelectorAll(".element")].map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Оплатить"),
+      expect.stringContaining("Другой элемент"),
+    ]);
+  });
+
+  it("uses its own palette when the page declares and registers custom properties", async () => {
+    document.body.innerHTML = `
+      <style>
+        @property --background { syntax: "<number>"; inherits: false; initial-value: 123; }
+        div { --background: 20; --foreground: transparent; }
+      </style>
+      <button>Купить</button>
+    `;
+    const target = document.querySelector("button");
+    if (target === null) throw new Error("No page button");
+    const field = await pickAndWrite(target, "");
+    const dialog = part<HTMLDialogElement>("dialog");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const surface = dark ? "rgb(24, 24, 27)" : "rgb(255, 255, 255)";
+    const text = dark ? "rgb(250, 250, 250)" : "rgb(24, 24, 27)";
+
+    expect(getComputedStyle(dialog).backgroundColor).toBe(surface);
+    expect(getComputedStyle(field).backgroundColor).toBe(surface);
+    expect(getComputedStyle(field).color).toBe(text);
+  });
+
+  it("retains a contrasting primary background on hover", async () => {
+    const style = document.createElement("style");
+    style.textContent = theme;
+    const primary = document.createElement("button");
+    primary.className = "primary";
+    primary.textContent = "Сохранить";
+    document.body.append(style, primary);
+    await userEvent.hover(primary);
+    expect(primary.matches(":hover")).toBe(true);
+
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    expect(getComputedStyle(primary).backgroundColor).toBe(
+      dark ? "rgb(250, 250, 250)" : "rgb(24, 24, 27)",
     );
   });
 

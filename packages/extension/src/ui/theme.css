@@ -1,0 +1,219 @@
+:root {
+  color-scheme: light dark;
+}
+
+/* The overlay uses literal colors: a page can register custom properties
+   for the entire document, including descendants of a shadow host. */
+.bar,
+.panel,
+.card {
+  color: #18181b;
+  background-color: #fff;
+  border: 1px solid #dedee3;
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 12px 32px rgb(0 0 0 / 0.12);
+}
+
+body,
+.count,
+code {
+  color: #18181b;
+  background-color: #f4f4f5;
+}
+
+.count,
+.element {
+  border: 1px solid #dedee3;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+input[type="text"],
+select,
+textarea {
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background-color: #fff;
+  padding: 0.5em 0.75em;
+  min-height: 34px;
+}
+
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:where(:not(.primary)):hover:enabled {
+  background-color: #f4f4f5;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary {
+  background-color: #18181b;
+  color: #fafafa;
+  border-color: #18181b;
+}
+button.primary:hover:enabled {
+  opacity: 0.88;
+}
+button.danger {
+  color: #b42318;
+}
+button.close,
+button.remove {
+  border-color: transparent;
+  background-color: transparent;
+  font-size: 17px;
+}
+
+:is(button, input, select, textarea):focus-visible {
+  outline: 2px solid #71717a;
+  outline-offset: 2px;
+}
+
+input[type="checkbox"] {
+  accent-color: #18181b;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+input[type="text"],
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+}
+textarea {
+  resize: vertical;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+  min-width: 0;
+}
+label.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.muted,
+.empty,
+.count,
+.hint,
+.item-page,
+.element-selector,
+.history-controls,
+.eyebrow {
+  color: #62626a;
+}
+.notice {
+  margin: 0;
+  color: #b42318;
+}
+.notice:empty {
+  display: none;
+}
+.notice.muted {
+  color: #62626a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bar,
+  .panel,
+  .card {
+    color: #fafafa;
+    background-color: #18181b;
+    box-shadow: 0 12px 36px rgb(0 0 0 / 0.45);
+  }
+
+  .bar,
+  .panel,
+  .card,
+  .count,
+  .element {
+    border-color: #3f3f46;
+  }
+
+  body,
+  code {
+    color: #fafafa;
+  }
+
+  body,
+  code,
+  .count {
+    background-color: #27272a;
+  }
+
+  button,
+  input[type="text"],
+  select,
+  textarea {
+    border-color: #52525b;
+    background-color: #18181b;
+  }
+
+  button:where(:not(.primary)):hover:enabled {
+    background-color: #27272a;
+  }
+
+  button.primary {
+    background-color: #fafafa;
+    color: #18181b;
+    border-color: #fafafa;
+  }
+
+  button.danger,
+  .notice {
+    color: #fba7a0;
+  }
+
+  button.close,
+  button.remove {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  :is(button, input, select, textarea):focus-visible {
+    outline-color: #a1a1aa;
+  }
+
+  input[type="checkbox"] {
+    accent-color: #fafafa;
+  }
+
+  .muted,
+  .empty,
+  .count,
+  .hint,
+  .item-page,
+  .element-selector,
+  .history-controls,
+  .eyebrow,
+  .notice.muted {
+    color: #b4b4bc;
+  }
+}

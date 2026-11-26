@@ -2,7 +2,7 @@ import type { Build } from "./build.ts";
 import { buildForm, type FormBody } from "./panel-form.ts";
 import { buildList, type ListBody } from "./panel-list.ts";
 import type { PanelActions, PanelModel } from "./panel-model.ts";
-import { buildPrompt } from "./panel-prompt.ts";
+import { buildPrompt, type PromptBody } from "./panel-prompt.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
 // The panel is a native <dialog> opened with showModal() (D14): it enters the top layer above
@@ -13,6 +13,7 @@ import { isSynthetic } from "./synthetic-event.ts";
 export interface PanelView {
   readonly root: HTMLDialogElement;
   show(model: PanelModel): void;
+  resetReview(): void;
 }
 
 // Events that stop at the panel, so the page's own bubbling listeners (an app modal closing on
@@ -41,7 +42,7 @@ function keyOf(model: PanelModel): string {
     case "list":
       return "list";
     case "prompt":
-      return JSON.stringify(["prompt", model.text]);
+      return "prompt";
   }
 }
 
@@ -51,6 +52,15 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   let builtKey = "closed";
   let form: FormBody | null = null;
   let list: ListBody | null = null;
+  let prompt: PromptBody | null = null;
+  const selected = new Set<string>();
+  const promptDraft = { templateId: "", task: "" };
+
+  function resetReview(): void {
+    selected.clear();
+    promptDraft.templateId = "";
+    promptDraft.task = "";
+  }
 
   for (const type of CONTAINED) root.addEventListener(type, (event) => event.stopPropagation());
 
@@ -73,6 +83,7 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   function rebuild(model: PanelModel): void {
     form = null;
     list = null;
+    prompt = null;
 
     switch (model.kind) {
       case "closed":
@@ -83,11 +94,12 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
         root.replaceChildren(form.root);
         return;
       case "list":
-        list = buildList(build, actions);
+        list = buildList(build, actions, selected);
         root.replaceChildren(list.root);
         return;
       case "prompt":
-        root.replaceChildren(buildPrompt(build, model, actions));
+        prompt = buildPrompt({ build, initial: model, actions, draft: promptDraft });
+        root.replaceChildren(prompt.root);
         return;
     }
   }
@@ -104,6 +116,7 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
 
     if (model.kind === "form") form?.update(model);
     if (model.kind === "list") list?.update(model);
+    if (model.kind === "prompt") prompt?.update(model);
 
     if (model.kind === "closed") {
       if (root.open) root.close();
@@ -115,5 +128,5 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
     if (changed && form !== null) form.field.focus();
   }
 
-  return { root, show };
+  return { root, show, resetReview };
 }

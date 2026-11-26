@@ -8,6 +8,9 @@ export const ITEMS_KEY = `${PREFIX}items`;
 // StoredSites in storage.local, written by the options page only.
 export const SITES_KEY = `${PREFIX}sites`;
 
+// StoredTemplates in storage.local, written by the options page only.
+export const TEMPLATES_KEY = `${PREFIX}templates`;
+
 // Ids of the tabs where Punchlist is on, in storage.session.
 export const TABS_KEY = `${PREFIX}tabs`;
 

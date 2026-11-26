@@ -23,20 +23,27 @@ export default defineBackground(() => {
       console.warn("Punchlist: dropped a malformed request at", parsed.path);
       return undefined;
     }
+    const request = parsed.value;
 
     // One write at a time across every tab, so two saves never read the same old value.
     function reply(accepted: boolean): void {
       sendResponse(envelope({ type: "operation:reply", accepted }));
     }
 
-    void navigator.locks
-      .request(ITEMS_KEY, () =>
-        applyRequest({ request: parsed.value, storage: browser.storage.local, now: new Date() }),
-      )
-      .then(reply, (error: unknown) => {
-        console.warn("Punchlist: could not write the items", error);
-        reply(false);
-      });
+    async function handleRequest(): Promise<boolean> {
+      if (request.type === "options:open") {
+        await browser.runtime.openOptionsPage();
+        return true;
+      }
+      return navigator.locks.request(ITEMS_KEY, () =>
+        applyRequest({ request, storage: browser.storage.local, now: new Date() }),
+      );
+    }
+
+    void handleRequest().then(reply, (error: unknown) => {
+      console.warn("Punchlist: could not carry out the request", error);
+      reply(false);
+    });
 
     // Keeps the channel open for the answer; Chrome does not wait for a returned promise.
     return true;

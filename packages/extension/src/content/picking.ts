@@ -10,6 +10,7 @@ export interface PickingHandlers {
   hover(element: Element | null): void;
   pick(element: Element, adding: boolean): void;
   cancel(): void;
+  finish(): boolean;
   release(): void;
   layout(): void;
   lost(): void;
@@ -112,10 +113,24 @@ export function startPicking({ window, host, covers, handlers }: PickingSetup): 
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || isSynthetic(event) || inactive()) return;
+      if (event.key !== "Escape" && event.key !== "Enter") return;
+      if (isSynthetic(event) || inactive()) return;
 
-      swallow(event);
-      handlers.cancel();
+      if (event.key === "Escape") {
+        swallow(event);
+        handlers.cancel();
+      } else if (
+        !event.repeat &&
+        !event.isComposing &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        !fromOverlay(event) &&
+        handlers.finish()
+      ) {
+        swallow(event);
+      }
     },
     capture,
   );

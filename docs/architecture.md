@@ -62,6 +62,7 @@ A Manifest V3 extension runs in several isolated JavaScript contexts. Each one o
 ### Options page
 
 - A plain HTML form with TypeScript, no framework (D15), built by WXT.
+- Edits named custom prompt templates. The content script reads them for the prompt preview, and the options page serializes writes across its tabs.
 - Edits site settings and the list of always-allowed origins. In Safari it also explains that site access is managed in Safari's settings.
 - Never reads a target page directly; it goes through the background and storage.
 
@@ -121,6 +122,7 @@ Every storage key has exactly one writing context. The others read it and listen
 | --- | --- | --- | --- |
 | `punchlist:items` | `local` | `StoredItems` | background |
 | `punchlist:sites` | `local` | `StoredSites` | options page |
+| `punchlist:templates` | `local` | `StoredTemplates` | options page |
 | `punchlist:shots:<id>` | `local` | one screenshot | background |
 | `punchlist:backup:<items or sites>:<ISO time>` | `local` | unreadable data kept aside (P-STORE-2) | whichever context found it, once |
 | `punchlist:tabs` | `session` | which tabs are active and picking | background |
@@ -135,6 +137,7 @@ All cross-context messages carry the version under the `punchlist` key and are p
 | --- | --- | --- |
 | background → content | `toggle`, `activate`, `deactivate`, `pick:start`, `pick:cancel` | the icon flips Punchlist with `toggle`; commands |
 | content → background | `item:save`, `item:delete`, `items:clear` (scope), with the page key unless everything is cleared | edits and deletes carry the item as opened; the background checks it and writes under the same lock; every tab redraws from `storage.onChanged` |
+| content → background | `options:open` | open the extension's template editor |
 | extension response channel | `operation:reply` (`accepted`) | reports whether a command or item change was accepted |
 | content → background | `shot:request` (rect) | capture the visible tab |
 | content → reader | `components:request` (request id) | read a component chain |

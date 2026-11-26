@@ -1,6 +1,7 @@
 // The overlay's own styles, scoped by its shadow root. The page's styles cannot reach in, and
 // `all: initial` on the host keeps inherited page styles out as well.
 export const OVERLAY_CSS = `
+${theme}
 :host {
   all: initial !important;
   position: fixed !important;
@@ -9,11 +10,9 @@ export const OVERLAY_CSS = `
   z-index: 2147483647 !important;
 }
 
-* { box-sizing: border-box; }
-
 .bar, .panel {
   font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #1d1d1f;
+  color-scheme: light dark;
 }
 
 .bar {
@@ -22,38 +21,40 @@ export const OVERLAY_CSS = `
   bottom: 16px;
   transform: translateX(-50%);
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   align-items: center;
-  padding: 8px 10px 8px 14px;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.25);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px;
   pointer-events: auto;
-  white-space: nowrap;
 }
 
-.count, .hint { color: #6e6e73; }
-
-button {
-  font: inherit;
-  padding: 4px 10px;
-  border: 1px solid #c7c7cc;
-  border-radius: 6px;
-  background: #f5f5f7;
-  color: inherit;
-  cursor: pointer;
+.count, .hint, .item-page { overflow-wrap: anywhere; }
+.count {
+  padding: 3px 7px;
+  border-radius: 999px;
 }
 
-button:disabled { opacity: 0.5; cursor: default; }
-button.primary { background: #0a66d9; border-color: #0a66d9; color: #ffffff; }
-button.danger { color: #c4271b; }
-button.close, button.remove { border: none; background: none; font-size: 16px; padding: 0 6px; }
+.bar button { white-space: nowrap; }
 
 .highlight { position: fixed; inset: 0; pointer-events: none; }
 .box { position: fixed; pointer-events: none; }
 .shield { position: fixed; pointer-events: auto; cursor: crosshair; }
 .box.hover { outline: 2px solid #0a66d9; background: rgb(10 102 217 / 0.08); }
-.box.picked { outline: 2px dashed #e07b00; }
+.box.picked { outline: 2px solid #7c3aed; background: rgb(124 58 237 / 0.10); }
+.box.picked::after {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 5px;
+  border-radius: 0 0 0 4px;
+  background: #6d28d9;
+  color: white;
+  font: 600 12px/1.4 system-ui, sans-serif;
+}
 
 .label {
   position: absolute;
@@ -67,40 +68,34 @@ button.close, button.remove { border: none; background: none; font-size: 16px; p
 }
 
 .panel {
-  width: min(520px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  padding: 16px;
-  border: none;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 8px 40px rgb(0 0 0 / 0.3);
+  width: min(580px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 22px);
   pointer-events: auto;
 }
 
-.panel::backdrop { background: rgb(0 0 0 / 0.2); }
+.panel::backdrop { background: rgb(0 0 0 / 0.42); }
+.panel :is(form, section) { display: grid; gap: 12px; }
+h2 { margin: 0; font-size: 18px; line-height: 1.25; letter-spacing: -0.02em; }
+p { margin: 0; }
 
-h2 { margin: 0 0 12px; font-size: 15px; }
-
-.elements, .items { margin: 0 0 12px; padding: 0; list-style: none; }
-.element { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-bottom: 1px solid #e5e5ea; }
-.element-selector { grid-column: 1; color: #6e6e73; font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.elements, .items { margin: 0; padding: 0; list-style: none; }
+.element { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px; border-radius: 8px; overflow-wrap: anywhere; }
+.element + .element { margin-top: 6px; }
+.element-selector { grid-column: 1; font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 .remove { grid-column: 2; grid-row: 1 / span 2; }
 
-label { display: grid; gap: 4px; }
-
-textarea {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #c7c7cc;
-  border-radius: 6px;
-  font: inherit;
-  resize: vertical;
+.template-controls, .history-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
 }
-
+.template-controls label { flex: 1 1 192px; }
+.items li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.items li + li { margin-top: 4px; }
+.item { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 textarea.prompt { font: 12px/1.5 ui-monospace, Menlo, monospace; }
-
-.notice { min-height: 1.4em; margin: 8px 0; color: #c4271b; }
-.empty { color: #6e6e73; }
-.item { width: 100%; margin: 2px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 `;
+import theme from "../ui/theme.css?inline";

@@ -33,6 +33,8 @@ export function fakePorts(initial: unknown = undefined): FakePorts {
       return new Promise((resolve) => pending.push(resolve));
     },
     loadItems: async () => initial,
+    loadTemplates: async () => undefined,
+    watchTemplates: () => () => {},
     watchItems: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

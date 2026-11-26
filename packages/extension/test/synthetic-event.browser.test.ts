@@ -25,6 +25,8 @@ function recordingPorts(stored: unknown = undefined): RecordingPorts {
       return new Promise<boolean>(() => undefined);
     },
     loadItems: async () => stored,
+    loadTemplates: async () => undefined,
+    watchTemplates: () => () => {},
     watchItems: () => () => undefined,
     copy: async () => true,
     newId: () => "request-1",

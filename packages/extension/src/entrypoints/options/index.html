@@ -1,18 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Punchlist options</title>
+    <title>Шаблоны промпта · Punchlist</title>
     <meta name="manifest.open_in_tab" content="true" />
   </head>
   <body>
-    <!--
-      The options page will hold the per-site settings of docs/product.md (P-SET), including
-      "Always allow on this site", as a plain HTML form with no framework (D15). Keyboard commands
-      are rebound in the browser's own shortcut settings. The form, the item list and the prompt
-      live in the in-page panel instead.
-    -->
-    <main>Punchlist</main>
+    <main>
+      <header>
+        <p class="eyebrow">Punchlist</p>
+        <h1>Шаблоны промпта</h1>
+        <p class="muted">
+          Задайте формат для промптов из одного, нескольких или всех комментариев.
+        </p>
+      </header>
+      <section class="card" aria-label="Редактор шаблонов">
+        <label>
+          Шаблон
+          <select id="templates" disabled>
+            <option value="">Новый шаблон</option>
+          </select>
+        </label>
+        <form id="editor">
+          <fieldset id="fields" disabled>
+            <label>
+              Название
+              <input id="name" type="text" required placeholder="Например: ревью перед релизом" />
+            </label>
+            <label>
+              Текст шаблона
+              <textarea id="body" rows="8" required aria-describedby="placeholders"></textarea>
+            </label>
+            <p id="placeholders" class="muted">
+              <code>{prompt}</code> — место для комментариев и данных об элементах (обязательно).
+              <code>{task}</code> — место для текста задачи, который вы введёте при копировании.
+              Каждый маркер можно использовать один раз.
+            </p>
+            <div class="actions">
+              <button class="primary" type="submit">Сохранить шаблон</button>
+              <button id="delete" class="danger" type="button" hidden>Удалить шаблон</button>
+            </div>
+          </fieldset>
+        </form>
+        <p class="notice" id="status" role="status"></p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

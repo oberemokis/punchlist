@@ -8,7 +8,7 @@ type SaveRequest = Extract<BackgroundRequest, { readonly type: "item:save" }>;
 // A request that changes items; a save also carries the time the background received it.
 export type ItemChange =
   | (SaveRequest & { readonly createdAt: string })
-  | Exclude<BackgroundRequest, { readonly type: "item:save" | "shot:request" }>;
+  | Extract<BackgroundRequest, { readonly type: "item:delete" | "items:clear" }>;
 
 type Pages = Readonly<Record<string, readonly Item[]>>;
 

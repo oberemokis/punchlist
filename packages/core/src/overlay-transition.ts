@@ -66,7 +66,9 @@ function isUnchanged(state: EditingState): boolean {
   );
 }
 
-function startPicking(fields: Pick<PickingState, "picked" | "draft" | "back">): Transition {
+function startPicking(
+  fields: Pick<PickingState, "picked" | "draft" | "back" | "multiple">,
+): Transition {
   return to({ mode: "picking", ...fields, before: fields.picked, notice: "none" });
 }
 
@@ -105,12 +107,17 @@ function whilePicking(state: PickingState, event: OverlayEvent): Transition {
     case "pick:cancel":
       return cancelPicking(state);
     case "pick:click":
-      return openForm(state, withTargets(state.picked, [event.target]));
+      return state.multiple
+        ? toggle(state, event.target)
+        : openForm(state, withTargets(state.picked, [event.target]));
     case "pick:toggle":
       return toggle(state, event.target);
     case "pick:add":
       return to(withAdded(state, withTargets(state.picked, event.targets)));
     case "pick:release":
+      if (state.multiple) return to(state);
+      return openForm(state, { picked: state.picked, overLimit: state.notice === "limit" });
+    case "pick:finish":
       return openForm(state, { picked: state.picked, overLimit: state.notice === "limit" });
     case "pick:marquee":
       return openForm(state, withTargets(state.picked, event.targets));
@@ -166,6 +173,13 @@ function whileEditing(state: EditingState, event: OverlayEvent): Transition {
   switch (event.type) {
     case "pick:command":
       return startPicking({ picked: state.picked, draft: state.draft, back: state.back });
+    case "pick:multiple":
+      return startPicking({
+        picked: state.picked,
+        draft: state.draft,
+        back: state.back,
+        multiple: true,
+      });
     case "form:input":
       return to({ ...state, draft: { ...state.draft, comment: event.comment }, notice: "none" });
     case "form:remove":
@@ -191,6 +205,8 @@ function whileIdle(state: IdleState, event: OverlayEvent): Transition {
   switch (event.type) {
     case "pick:command":
       return startPicking({ picked: [], draft: null, back: state.panel });
+    case "pick:multiple":
+      return startPicking({ picked: [], draft: null, back: state.panel, multiple: true });
     case "item:open": {
       const { picked } = withTargets([], event.targets);
       const original = { comment: event.comment, targets: picked };

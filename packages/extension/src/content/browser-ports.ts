@@ -1,4 +1,10 @@
-import { envelope, ITEMS_KEY, parseOperationReply, type BackgroundRequest } from "@punchlist/core";
+import {
+  envelope,
+  ITEMS_KEY,
+  parseOperationReply,
+  TEMPLATES_KEY,
+  type BackgroundRequest,
+} from "@punchlist/core";
 import { browser } from "wxt/browser";
 
 import type { OverlayPorts } from "./overlay-ports.ts";
@@ -19,21 +25,21 @@ async function send(request: BackgroundRequest): Promise<boolean> {
   }
 }
 
-async function loadItems(): Promise<unknown> {
-  const stored = await browser.storage.local.get(ITEMS_KEY);
-  return stored[ITEMS_KEY];
+async function loadStored(key: string): Promise<unknown> {
+  const stored = await browser.storage.local.get(key);
+  return stored[key];
 }
 
-function watchItems(listener: (value: unknown) => void): () => void {
+function watchStored(key: string, listener: (value: unknown) => void): () => void {
   function onChanged(changes: Record<string, { newValue?: unknown }>, area: string): void {
-    if (area !== "local" || !Object.hasOwn(changes, ITEMS_KEY)) return;
-    listener(changes[ITEMS_KEY]?.newValue);
+    if (area !== "local" || !Object.hasOwn(changes, key)) return;
+    listener(changes[key]?.newValue);
   }
 
   try {
     browser.storage.onChanged.addListener(onChanged);
   } catch (error) {
-    console.warn("Punchlist: could not follow the items", error);
+    console.warn("Punchlist: could not follow", key, error);
     return () => {};
   }
 
@@ -62,8 +68,10 @@ async function copy(text: string): Promise<boolean> {
 
 export const browserPorts: OverlayPorts = {
   send,
-  loadItems,
-  watchItems,
+  loadItems: () => loadStored(ITEMS_KEY),
+  watchItems: (listener) => watchStored(ITEMS_KEY, listener),
+  loadTemplates: () => loadStored(TEMPLATES_KEY),
+  watchTemplates: (listener) => watchStored(TEMPLATES_KEY, listener),
   copy,
   newId: () => randomId(crypto),
   alive,

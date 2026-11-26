@@ -84,6 +84,11 @@ export function buildForm(build: Build, model: FormModel, actions: FormActions):
     attributes: { type: "button" },
     onClick: () => actions.addElements(),
   });
+  const addMultiple = build("button", {
+    text: "Добавить несколько",
+    attributes: { type: "button" },
+    onClick: () => actions.addMultipleElements(),
+  });
   const discard = build("button", {
     text: "Не сохранять",
     attributes: { type: "button" },
@@ -110,7 +115,7 @@ export function buildForm(build: Build, model: FormModel, actions: FormActions):
       elements,
       label,
       notice,
-      build("div", { className: "actions", children: [save, add, discard, remove] }),
+      build("div", { className: "actions", children: [save, add, addMultiple, discard, remove] }),
     ],
   });
   // Save is a plain button: a submit button would let page script save through `.click()`,
@@ -124,7 +129,7 @@ export function buildForm(build: Build, model: FormModel, actions: FormActions):
     canSave = !next.saving && !next.pageMoved && next.owner !== null;
     notice.textContent = noticeText(next);
 
-    for (const button of [save, add, remove]) button.disabled = !canSave;
+    for (const button of [save, add, addMultiple, remove]) button.disabled = !canSave;
     for (const button of elements.querySelectorAll("button")) button.disabled = next.saving;
   }
 

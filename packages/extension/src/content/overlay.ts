@@ -1,11 +1,13 @@
 import {
   emptyItems,
   INITIAL_OVERLAY_STATE,
+  parseStoredTemplates,
   transition,
   type ContentCommandType,
   type Item,
   type OverlayEvent,
   type OverlayState,
+  type PromptTemplate,
   type StoredItems,
 } from "@punchlist/core";
 
@@ -45,6 +47,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   let shownPage = pageOf(shownUrl);
   let selectionPage: PageLocation | null = null;
   let originalItem: Item | null = null;
+  let promptIds: ReadonlySet<string> | null = null;
+  let templates: readonly PromptTemplate[] = [];
+  let templatesFailed = false;
   let deleteFailed = false;
   let readFailed = false;
   let disposed = false;
@@ -62,10 +67,25 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       readFailed = true;
       render();
     },
+    onTemplates: (value) => {
+      const parsed = parseStoredTemplates(value);
+      templates = parsed.ok ? parsed.value.templates : [];
+      templatesFailed = !parsed.ok;
+      if (!refreshPage()) render();
+    },
+    onTemplatesFailed: () => {
+      templatesFailed = true;
+      render();
+    },
     picked: () => targets.liveElements(state.mode === "picking" ? state.picked : []),
     picking: {
       pick,
       cancel: () => dispatch({ type: "pick:cancel" }),
+      finish: () => {
+        if (state.mode !== "picking" || !state.multiple || state.picked.length === 0) return false;
+        dispatch({ type: "pick:finish" });
+        return true;
+      },
       release: () => dispatch({ type: "pick:release" }),
       lost: dispose,
       routeChanged: checkPickingContext,
@@ -114,8 +134,16 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     return !refreshPage() && state.mode === "idle" && state.panel === "prompt";
   }
 
+  function openPrompt(ids?: readonly string[]): void {
+    if (refreshPage() || state.mode !== "idle" || state.panel !== "list") return;
+    promptIds = ids === undefined ? null : new Set(ids);
+    dispatch({ type: "panel:open", panel: "prompt" });
+  }
+
   const actions: UiActions = {
     pickCommand: () => dispatch({ type: "pick:command" }),
+    pickMultiple: () => dispatch({ type: "pick:multiple" }),
+    finishPicking: () => dispatch({ type: "pick:finish" }),
     openList: () => dispatch({ type: "panel:open", panel: "list" }),
     turnOff,
     input: (comment) => dispatch({ type: "form:input", comment }),
@@ -123,12 +151,14 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     discard: () => dispatch({ type: "form:discard" }),
     deleteItem: () => dispatch({ type: "form:delete" }),
     addElements: () => dispatch({ type: "pick:command" }),
+    addMultipleElements: () => dispatch({ type: "pick:multiple" }),
     removeElement: (target) => dispatch({ type: "form:remove", target }),
     openItem,
-    openPrompt: () => dispatch({ type: "panel:open", panel: "prompt" }),
+    openPrompt,
     close: () => dispatch({ type: "panel:close" }),
     canCopy,
     copy: (text) => (canCopy() ? ports.copy(text) : Promise.resolve(false)),
+    openOptions: () => ports.send({ type: "options:open" }),
     dismiss: () => dispatch({ type: state.mode === "editing" ? "form:dismiss" : "panel:close" }),
   };
 
@@ -139,6 +169,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     const picked = state.mode === "picking" || state.mode === "editing" ? state.picked : [];
     ui.bar.show({
       picking: state.mode === "picking",
+      multiple: state.mode === "picking" && state.multiple === true,
+      pickedCount: picked.length,
+      atLimit: state.mode === "picking" && state.notice === "limit",
       count: pageList.length,
       stale: !ports.alive(),
     });
@@ -147,6 +180,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       panelModelOf({
         state,
         items: pageList,
+        promptIds,
+        templates,
+        templatesFailed,
         rowOf: rows.rowOf,
         pageMoved: selectionPage !== null && selectionPage.route !== shownPage.route,
         owner: selectionPage?.key ?? null,
@@ -169,6 +205,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     if (current.route === shownPage.route) return false;
 
     shownPage = current;
+    ui?.panel.resetReview();
     deleteFailed = false;
     if (state.mode === "picking") dispatch({ type: "pick:cancel" });
     else if (state.mode === "idle" && state.panel === "prompt") dispatch({ type: "panel:close" });
@@ -189,6 +226,14 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   function pick(element: Element, adding: boolean): void {
     if (refreshPage() || state.mode !== "picking") return;
 
+    if (state.multiple) {
+      const selected = state.picked.find((id) => targets.get(id)?.element === element);
+      if (selected !== undefined) {
+        dispatch({ type: "pick:toggle", target: selected });
+        return;
+      }
+    }
+
     const record = recordOf(document, element);
     if (record === null) return;
 
@@ -202,6 +247,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     ui?.remove();
     ui = null;
     stored = emptyItems();
+    templates = [];
+    templatesFailed = false;
     deleteFailed = false;
     readFailed = false;
     session.stop();
@@ -229,6 +276,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       selectionPage !== null &&
       (selectionPage.route !== shownPage.route || selectionPage.key === null) &&
       ((event.type === "pick:command" && state.mode !== "picking") ||
+        event.type === "pick:multiple" ||
         event.type === "form:save" ||
         event.type === "form:delete")
     )
@@ -239,6 +287,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     const next = transition(state, event);
     if (state.mode === "idle" && next.state.mode === "picking") selectionPage = shownPage;
     state = next.state;
+    if (state.mode !== "idle" || state.panel !== "prompt") promptIds = null;
+    if (state.mode === "idle" && state.panel === "closed") ui?.panel.resetReview();
 
     if (state.mode === "idle" || (state.mode === "off" && state.kept === null)) {
       selectionPage = null;

@@ -1,10 +1,13 @@
-import { renderPrompt, type Item, type OverlayState } from "@punchlist/core";
+import { renderPrompt, type Item, type OverlayState, type PromptTemplate } from "@punchlist/core";
 
 import type { PanelModel, PickedRow } from "./panel-model.ts";
 
 export interface PanelSource {
   readonly state: OverlayState;
   readonly items: readonly Item[];
+  readonly promptIds: ReadonlySet<string> | null;
+  readonly templates: readonly PromptTemplate[];
+  readonly templatesFailed: boolean;
   readonly rowOf: (target: number) => PickedRow;
   readonly pageMoved: boolean;
   readonly owner: string | null;
@@ -20,6 +23,9 @@ const CLOSED: PanelModel = { kind: "closed" };
 export function panelModelOf({
   state,
   items,
+  promptIds,
+  templates,
+  templatesFailed,
   rowOf,
   pageMoved,
   owner,
@@ -53,7 +59,14 @@ export function panelModelOf({
             readFailed,
           };
         case "prompt":
-          return { kind: "prompt", text: renderPrompt(items) };
+          return {
+            kind: "prompt",
+            text: renderPrompt(
+              promptIds === null ? items : items.filter(({ id }) => promptIds.has(id)),
+            ),
+            templates,
+            templatesFailed,
+          };
       }
   }
 }

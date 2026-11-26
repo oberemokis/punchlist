@@ -89,7 +89,7 @@ describe("a stored item in the panel", () => {
     ports.answer(false);
     await settle();
 
-    expect(panel().querySelector('[role="status"]')?.textContent).toContain("Не удалось удалить");
+    expect(panel().querySelector(".notice")?.textContent).toContain("Не удалось удалить");
     expect(button("1. Текст").isConnected).toBe(true);
   });
 
@@ -104,7 +104,7 @@ describe("a stored item in the panel", () => {
     await settle();
     button("Список").click();
 
-    const status = panel().querySelector('[role="status"]');
+    const status = panel().querySelector(".notice");
     expect(status?.textContent).toContain("Не удалось загрузить комментарии");
 
     ports.change(storeWithItem("Текст"));
@@ -162,13 +162,13 @@ describe("the prompt view", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт").click();
+    button("Промпт всех").click();
     button("Скопировать").click();
     await settle();
 
     expect(promptField().value).toContain("Что сделать: Текст");
     expect(copied).toEqual([promptField().value]);
-    expect(panel().querySelector(".notice")?.textContent).toBe("Скопировано.");
+    expect(panel().querySelector(".copy-status")?.textContent).toBe("Скопировано.");
   });
 
   it("selects the text and says so when the browser refuses to copy", async () => {
@@ -176,13 +176,13 @@ describe("the prompt view", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт").click();
+    button("Промпт всех").click();
     button("Скопировать").click();
     await settle();
 
     const prompt = promptField();
     expect([prompt.selectionStart, prompt.selectionEnd]).toEqual([0, prompt.value.length]);
-    expect(panel().querySelector(".notice")?.textContent).toBe(
+    expect(panel().querySelector(".copy-status")?.textContent).toBe(
       "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.",
     );
   });

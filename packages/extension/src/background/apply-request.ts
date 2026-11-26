@@ -30,6 +30,7 @@ function changeOf(request: BackgroundRequest, now: Date): ItemChange | null {
     case "items:clear":
       return request;
     case "shot:request":
+    case "options:open":
       return null;
   }
 }

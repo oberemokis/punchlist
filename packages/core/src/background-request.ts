@@ -22,6 +22,7 @@ export type BackgroundRequest =
     }
   | { readonly type: "items:clear"; readonly scope: "page"; readonly pageKey: string }
   | { readonly type: "items:clear"; readonly scope: "all" }
+  | { readonly type: "options:open" }
   | { readonly type: "shot:request"; readonly rect: Box };
 
 const CLEAR_SCOPES = ["page", "all"] as const;
@@ -42,6 +43,8 @@ function parseFields(
   const { pageKey } = fields;
 
   switch (type) {
+    case "options:open":
+      return success({ type });
     case "item:save": {
       if (!isNonBlank(pageKey)) return failure("pageKey");
 

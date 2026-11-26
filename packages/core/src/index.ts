@@ -64,6 +64,15 @@ export { type Place, placeOf } from "./place.ts";
 export { type PromptOptions, renderPrompt } from "./prompt.ts";
 export { type PromptText, RUSSIAN_PROMPT_TEXT } from "./prompt-text.ts";
 export {
+  parsePromptTemplate,
+  parseStoredTemplates,
+  PROMPT_TEMPLATE_LIMIT,
+  renderPromptTemplate,
+  TEMPLATE_NAME_LENGTH,
+  TEMPLATE_TEXT_LENGTH,
+  type PromptTemplate,
+} from "./prompt-template.ts";
+export {
   COMPONENT_NAME_MAX_LENGTH,
   COMPONENT_NAMES_LIMIT,
   parseReaderMessage,
@@ -92,6 +101,7 @@ export {
   shotKey,
   SITES_KEY,
   TABS_KEY,
+  TEMPLATES_KEY,
 } from "./storage-keys.ts";
 export {
   emptyItems,

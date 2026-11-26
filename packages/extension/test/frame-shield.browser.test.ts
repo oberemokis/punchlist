@@ -11,6 +11,8 @@ import { shadow } from "./overlay-shadow.ts";
 const PORTS: OverlayPorts = {
   send: () => new Promise<boolean>(() => undefined),
   loadItems: async () => undefined,
+  loadTemplates: async () => undefined,
+  watchTemplates: () => () => {},
   watchItems: () => () => undefined,
   copy: async () => true,
   newId: () => "request-1",
