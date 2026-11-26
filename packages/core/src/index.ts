@@ -27,6 +27,22 @@ export {
   type OpenedMessage,
   openMessage,
 } from "./message-envelope.ts";
+export {
+  type Draft,
+  type EditingState,
+  type IdleState,
+  INITIAL_OVERLAY_STATE,
+  type Notice,
+  type OffState,
+  type Original,
+  type OverlayEffect,
+  type OverlayEvent,
+  type OverlayState,
+  type PanelView,
+  type PickingState,
+  type Transition,
+} from "./overlay-state.ts";
+export { transition } from "./overlay-transition.ts";
 export { pageKey, type PageKeyOptions, type PageKeyResult } from "./page-key.ts";
 export { type ParseFailure, type ParseResult, type ParseSuccess } from "./parse-result.ts";
 export { PICK_LIMIT } from "./pick-limit.ts";
