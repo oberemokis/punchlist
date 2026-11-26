@@ -9,3 +9,4 @@
 - [A trailing `[set]+$` regex is quadratic on interior runs](knowledge_trailing_class_regex_quadratic.md) — V8 and JSC both take ~2.5 s on 40k interior spaces; strip ends with an index loop.
 - [Canonical origin round-trip](knowledge_url_origin_canonical.md) — `new URL(k).origin === k` rejects trailing slash, upper case, default port and Unicode hosts, accepts punycode and a trailing dot; site keys must come from `.origin`.
 - [JSC misses u-regex matches after a lone surrogate](knowledge_jsc_lone_surrogate_u_regex.md) — `"\ud800\ufeff"` trailing-class match found in V8, not in JSC (Safari); probe lone surrogates in WebKit/Bun.
+- [Async Clipboard in a content script requires a secure page](knowledge_content_script_clipboard_context.md) — `navigator.clipboard.writeText()` is unavailable on ordinary HTTP pages; a loopback fixture does not exercise that restriction.
