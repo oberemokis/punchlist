@@ -42,7 +42,6 @@ export interface IdleState {
 // done.
 export interface PickingState {
   readonly mode: "picking";
-  readonly multiple?: true;
   readonly picked: readonly number[];
   readonly draft: Draft | null;
   readonly before: readonly number[];
@@ -69,8 +68,6 @@ export type OverlayEvent =
   | { readonly type: "deactivate" }
   // The picking command: starts picking, or cancels it when picking is on.
   | { readonly type: "pick:command" }
-  | { readonly type: "pick:multiple" }
-  | { readonly type: "pick:finish" }
   // Escape while picking.
   | { readonly type: "pick:cancel" }
   // A plain click picks the element and opens the form.

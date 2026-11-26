@@ -40,11 +40,10 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 2. A click picks the element and opens the comment form. While picking, the overlay cancels default actions and stops events at `window` in the capture phase: `click`, `pointerdown`, `pointerup`, `mousedown`, `mouseup`, `dblclick`, `contextmenu`, `dragstart`, and `keydown` for `Escape`. Listeners already registered on `window` in the capture phase can run first.
 3. `Escape` cancels picking and does not reach the app's dialog. The same `window` capture limitation applies.
 4. Several elements share one comment:
-   - "Select multiple" starts a mode where each click adds or removes an element without holding a key. The toolbar shows the selection count and its limit, and "Done" or `Enter` opens one form for the selection. The form's "Add multiple" enters the same mode; "Cancel" or `Escape` restores the selection from before picking.
-   - Shift + click adds an element; Shift + click on a picked element removes it.
+   - "Select" and the form's "Add elements" both start picking. Hold Shift while clicking to add or remove elements without opening the form. The toolbar shows the selection count and warns when the limit is reached. "Cancel" or `Escape` restores the selection from before picking.
    - Shift + drag with the primary button ("brush") picks every element the pointer passes over. An element nested inside an already picked one is not added.
    - Drag without Shift draws a marquee. On release it picks the visible elements that lie entirely inside it, keeps only the outermost of nested ones, and stops at 30.
-   - Releasing Shift opens the comment form for the collected elements; a marquee opens it immediately on release.
+   - Releasing Shift after a selection change opens the comment form. If the last element was removed from a draft, the form opens without elements and saving is disabled. A new selection with no elements stays in picking. A marquee opens the form immediately on release.
 5. A pointer that moves less than 8 CSS pixels between press and release is a click; more is a drag. The `click` the browser fires after a drag is ignored.
 6. Picked elements without a comment yet are drawn with a check mark and a stronger outline than commented ones.
 7. Text selection, native drag and drop and context menus of the page do not trigger while picking.
@@ -92,7 +91,7 @@ Nothing sensitive reaches the prompt, the clipboard or storage.
 
 ## Prompt (P-PROMPT)
 
-1. The current page's history can preview all comments or a checked subset. "Select all" toggles every row; checked rows retain their list order in the combined prompt. Returning from the preview to the list keeps the checked rows, the chosen template and the task text until the panel closes or the page changes. The prompt preview shows the assembled text with "Copy". If the Clipboard API is unavailable or refuses a write, the panel selects the text for manual copying. The planned "Clear" action asks for confirmation and removes the items of the chosen scope (this page or everything).
+1. The current page's history has one preview action: "Prompt for all" when no rows are checked, and "Prompt for selected" when any are checked. "Select all" toggles every row; checked rows retain their list order in the combined prompt. Returning from the preview to the list keeps the checked rows, the chosen template and the task text until the panel closes or the page changes. The prompt preview shows the assembled text with "Copy". If the Clipboard API is unavailable or refuses a write, the panel selects the text for manual copying. The planned "Clear" action asks for confirmation and removes the items of the chosen scope (this page or everything).
 2. Default template (Russian, the team's working language; the template is data in `core`):
 
    ```text

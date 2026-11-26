@@ -46,8 +46,9 @@ export function openPickingSession({
     handlers: {
       ...handlers,
       pick: (element, adding) => {
-        handlers.pick(element, adding);
+        const picked = handlers.pick(element, adding);
         if (active) schedule();
+        return picked;
       },
       hover: (element) => {
         hovered = element;

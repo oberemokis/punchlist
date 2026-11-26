@@ -8,9 +8,8 @@ import { isSynthetic } from "./synthetic-event.ts";
 
 export interface PickingHandlers {
   hover(element: Element | null): void;
-  pick(element: Element, adding: boolean): void;
+  pick(element: Element, adding: boolean): boolean;
   cancel(): void;
-  finish(): boolean;
   release(): void;
   layout(): void;
   lost(): void;
@@ -47,6 +46,7 @@ export function startPicking({ window, host, covers, handlers }: PickingSetup): 
   const controller = new AbortController();
   const capture = { capture: true, signal: controller.signal };
   const passive = { capture: true, passive: true, signal: controller.signal };
+  let collecting = false;
 
   function inactive(): boolean {
     if (!host.isConnected) {
@@ -105,7 +105,8 @@ export function startPicking({ window, host, covers, handlers }: PickingSetup): 
       if (isSynthetic(event)) return;
 
       const element = targetElement(event);
-      if (element !== null) handlers.pick(element, event.shiftKey);
+      if (element !== null && handlers.pick(element, event.shiftKey) && event.shiftKey)
+        collecting = true;
     },
     capture,
   );
@@ -113,24 +114,10 @@ export function startPicking({ window, host, covers, handlers }: PickingSetup): 
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" && event.key !== "Enter") return;
-      if (isSynthetic(event) || inactive()) return;
+      if (event.key !== "Escape" || isSynthetic(event) || inactive()) return;
 
-      if (event.key === "Escape") {
-        swallow(event);
-        handlers.cancel();
-      } else if (
-        !event.repeat &&
-        !event.isComposing &&
-        !event.altKey &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.shiftKey &&
-        !fromOverlay(event) &&
-        handlers.finish()
-      ) {
-        swallow(event);
-      }
+      swallow(event);
+      handlers.cancel();
     },
     capture,
   );
@@ -138,7 +125,17 @@ export function startPicking({ window, host, covers, handlers }: PickingSetup): 
   window.addEventListener(
     "keyup",
     (event) => {
-      if (event.key === "Shift" && !isSynthetic(event) && !inactive()) handlers.release();
+      if (
+        event.key !== "Shift" ||
+        event.shiftKey ||
+        !collecting ||
+        isSynthetic(event) ||
+        inactive()
+      )
+        return;
+
+      collecting = false;
+      handlers.release();
     },
     capture,
   );

@@ -55,7 +55,6 @@ export interface FormActions {
   discard(): void;
   deleteItem(): void;
   addElements(): void;
-  addMultipleElements(): void;
   removeElement(target: number): void;
 }
 

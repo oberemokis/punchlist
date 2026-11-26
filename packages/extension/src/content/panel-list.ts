@@ -48,24 +48,16 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     ],
   });
   const prompt = build("button", {
-    text: "Промпт всех",
-    attributes: { type: "button" },
-    onClick: () => actions.openPrompt(),
-  });
-  const selectedPrompt = build("button", {
-    text: "Промпт выбранных",
     className: "primary",
     attributes: { type: "button" },
-    onClick: () => {
-      if (selected.size > 0) actions.openPrompt([...selected]);
-    },
+    onClick: () => actions.openPrompt(selected.size === 0 ? undefined : [...selected]),
   });
 
   function showSelection(): void {
     for (const [id, { check }] of rows) check.checked = selected.has(id);
     selectAll.checked = rows.size > 0 && selected.size === rows.size;
     selectAll.indeterminate = selected.size > 0 && selected.size < rows.size;
-    selectedPrompt.disabled = selected.size === 0;
+    prompt.textContent = selected.size === 0 ? "Промпт всех" : "Промпт выбранных";
     selection.textContent = `Выбрано: ${selected.size} из ${rows.size}`;
   }
 
@@ -93,7 +85,10 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
         className: "panel-header",
         children: [
           build("h2", { text: "Комментарии на странице" }),
-          build("p", { className: "muted", text: "Выберите, какие записи включить в промпт." }),
+          build("p", {
+            className: "muted",
+            text: "Отметьте нужные записи. Без отметок в промпт войдут все.",
+          }),
         ],
       }),
       empty,
@@ -109,7 +104,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
             attributes: { type: "button" },
             onClick: () => actions.close(),
           }),
-          build("div", { className: "actions", children: [prompt, selectedPrompt] }),
+          build("div", { className: "actions", children: [prompt] }),
         ],
       }),
     ],

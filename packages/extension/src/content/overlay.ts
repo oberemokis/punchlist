@@ -82,11 +82,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     picking: {
       pick,
       cancel: () => dispatch({ type: "pick:cancel" }),
-      finish: () => {
-        if (state.mode !== "picking" || !state.multiple || state.picked.length === 0) return false;
-        dispatch({ type: "pick:finish" });
-        return true;
-      },
       release: () => dispatch({ type: "pick:release" }),
       lost: dispose,
       routeChanged: checkPickingContext,
@@ -153,8 +148,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
 
   const actions: UiActions = {
     pickCommand: () => dispatch({ type: "pick:command" }),
-    pickMultiple: () => dispatch({ type: "pick:multiple" }),
-    finishPicking: () => dispatch({ type: "pick:finish" }),
     openList: () => dispatch({ type: "panel:open", panel: "list" }),
     turnOff,
     input: (comment) => dispatch({ type: "form:input", comment }),
@@ -162,7 +155,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     discard: () => dispatch({ type: "form:discard" }),
     deleteItem: () => dispatch({ type: "form:delete" }),
     addElements: () => dispatch({ type: "pick:command" }),
-    addMultipleElements: () => dispatch({ type: "pick:multiple" }),
     removeElement: (target) => dispatch({ type: "form:remove", target }),
     openItem,
     openPrompt,
@@ -180,7 +172,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     const picked = state.mode === "picking" || state.mode === "editing" ? state.picked : [];
     ui.bar.show({
       picking: state.mode === "picking",
-      multiple: state.mode === "picking" && state.multiple === true,
       pickedCount: picked.length,
       atLimit: state.mode === "picking" && state.notice === "limit",
       count: pageList.length,
@@ -235,22 +226,29 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
 
   // A picked element is described at once, so a page that replaces it before the save loses
   // nothing.
-  function pick(element: Element, adding: boolean): void {
-    if (refreshPage() || state.mode !== "picking") return;
+  function pick(element: Element, adding: boolean): boolean {
+    if (refreshPage() || state.mode !== "picking") return false;
 
-    if (state.multiple) {
-      const selected = state.picked.find((id) => targets.get(id)?.element === element);
+    if (adding) {
+      // A repeated click in this gesture deselects the node. A snapshot from an earlier
+      // gesture only matches by selector and fingerprint: the page may have reused its node.
+      const before = state.before;
+      const selected = state.picked.find(
+        (id) => !before.includes(id) && targets.get(id)?.element === element,
+      );
       if (selected !== undefined) {
         dispatch({ type: "pick:toggle", target: selected });
-        return;
+        return true;
       }
     }
 
     const record = recordOf(document, element);
-    if (record === null) return;
+    if (record === null) return false;
 
     const target = targets.idOf(element, record);
+    const pickedCount = state.picked.length;
     dispatch({ type: adding ? "pick:toggle" : "pick:click", target });
+    return !adding || (state.mode === "picking" && state.picked.length !== pickedCount);
   }
 
   // Page-facing parts go first; a call to the browser throws once the extension is gone.
@@ -288,7 +286,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       selectionPage !== null &&
       (selectionPage.route !== shownPage.route || selectionPage.key === null) &&
       ((event.type === "pick:command" && state.mode !== "picking") ||
-        event.type === "pick:multiple" ||
         event.type === "form:save" ||
         event.type === "form:delete")
     )

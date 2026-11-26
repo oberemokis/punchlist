@@ -29,7 +29,10 @@ function noticeText(model: FormModel): string {
     return "Страница изменилась. Вернитесь на исходную страницу, чтобы сохранить комментарий.";
   if (model.owner === null)
     return "Адрес этой страницы нельзя использовать для сохранения комментария.";
-  return model.notice === "none" ? "" : NOTICES[model.notice];
+  if (model.notice !== "none") return NOTICES[model.notice];
+  return model.rows.length === 0
+    ? "Добавьте хотя бы один элемент, чтобы сохранить комментарий."
+    : "";
 }
 
 function elementRow(build: Build, row: PickedRow, actions: FormActions): HTMLElement {
@@ -70,7 +73,6 @@ export function buildForm({
     attributes: { rows: "5", placeholder: "Что поменять в этих элементах" },
   });
   let draft = model.comment;
-  let canSave = false;
   field.value = draft;
   field.addEventListener("input", (event) => {
     if (isSynthetic(event)) field.value = draft;
@@ -87,11 +89,6 @@ export function buildForm({
     text: "Добавить элементы",
     attributes: { type: "button" },
     onClick: () => actions.addElements(),
-  });
-  const addMultiple = build("button", {
-    text: "Добавить несколько",
-    attributes: { type: "button" },
-    onClick: () => actions.addMultipleElements(),
   });
   const discard = build("button", {
     text: "Не сохранять",
@@ -126,7 +123,7 @@ export function buildForm({
         children: [
           build("h3", { text: "Элементы на странице" }),
           elements,
-          build("div", { className: "actions", children: [add, addMultiple] }),
+          build("div", { className: "actions", children: [add] }),
         ],
       }),
       label,
@@ -142,7 +139,7 @@ export function buildForm({
   // because the submit event it causes is trusted.
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("keydown", (event) => {
-    if (!form.isConnected || !canSave || isSynthetic(event) || !isSaveShortcut(event)) return;
+    if (!form.isConnected || save.disabled || isSynthetic(event) || !isSaveShortcut(event)) return;
 
     event.preventDefault();
     actions.save();
@@ -152,11 +149,13 @@ export function buildForm({
     draft = next.comment;
     if (field.value !== draft) field.value = draft;
     field.readOnly = next.saving;
-    canSave = !next.saving && !next.pageMoved && next.owner !== null;
+    const editable = !next.saving && !next.pageMoved && next.owner !== null;
     notice.textContent = noticeText(next);
     prompt.update(next.prompt);
 
-    for (const button of [save, add, addMultiple, remove]) button.disabled = !canSave;
+    save.disabled = !editable || next.rows.length === 0;
+    add.disabled = !editable;
+    remove.disabled = !editable;
     for (const button of elements.querySelectorAll("button")) button.disabled = next.saving;
   }
 

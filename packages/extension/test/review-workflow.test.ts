@@ -1,4 +1,4 @@
-import { ITEMS_VERSION } from "@punchlist/core";
+import { ITEMS_VERSION, PICK_LIMIT } from "@punchlist/core";
 import { afterEach, expect, it } from "vitest";
 
 import {
@@ -37,6 +37,10 @@ function control<T extends "details" | "input" | "select" | "textarea">(
   const element = controls.find((candidate) => candidate.matches(selector));
   if (element === undefined) throw new Error(`No ${tag} matching ${selector}`);
   return element;
+}
+
+function shiftClick(target: Element): void {
+  target.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
 }
 
 it("previews a draft in its template and copies the same text without saving", async () => {
@@ -82,7 +86,7 @@ it("previews a draft in its template and copies the same text without saving", a
   template.dispatchEvent(new Event("change", { bubbles: true }));
   expect(preview.value).toMatch(/^Ревью\n/u);
   expect(preview.value).toContain("Что сделать: Проверить мобильную версию");
-  button("Добавить несколько").click();
+  button("Добавить элементы").click();
   button("Отмена").click();
   expect(control("details", ".draft-preview").open).toBe(true);
   control("textarea", ".prompt").dispatchEvent(
@@ -110,27 +114,83 @@ it("keeps a clipboard refusal visible when the draft preview was collapsed while
   expect(preview.contains(status ?? null)).toBe(false);
 });
 
-it("keeps picking until Done, toggles repeated clicks off, and saves the remaining elements together", () => {
+it("collects Shift-clicks until the last Shift is released and saves the remaining elements", () => {
   document.body.innerHTML =
     "<main><button>One</button><button>Two</button><button>Three</button></main>";
   const targets = [...document.querySelectorAll("main button")];
   const ports = fakePorts();
   start(ports).command("activate");
-  button("Выбрать несколько").click();
-  expect(button("Готово").disabled).toBe(true);
+  button("Выбрать").click();
 
-  for (const target of targets) click(target);
+  for (const target of targets) shiftClick(target);
   const [first] = targets;
   if (first === undefined) throw new Error("No page targets");
   first.textContent = "One changed after picking";
-  click(first);
+  shiftClick(first);
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift", shiftKey: true }));
   expect(panel().open).toBe(false);
-  button("Готово").click();
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
 
   field().value = "Update both";
   field().dispatchEvent(new Event("input", { bubbles: true }));
   button("Сохранить").click();
   expect(savedItem(ports).elements.map(({ text }) => text)).toEqual(["Two", "Three"]);
+});
+
+it("stays in picking when the first Shift-click is rejected at the limit", () => {
+  document.body.innerHTML = Array.from(
+    { length: PICK_LIMIT + 1 },
+    (_, index) => `<button>Target ${index + 1}</button>`,
+  ).join("");
+  const [first, ...others] = document.querySelectorAll("body > button");
+  const extra = others.pop();
+  if (first === undefined || extra === undefined) throw new Error("Missing page targets");
+  const ports = fakePorts();
+  start(ports).command("activate");
+  button("Выбрать").click();
+
+  for (const target of [first, ...others]) shiftClick(target);
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+  button("Добавить элементы").click();
+  shiftClick(extra);
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+  expect(panel().open).toBe(false);
+
+  shiftClick(first);
+  shiftClick(extra);
+  shiftClick(first);
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+  field().value = "Update the selection";
+  field().dispatchEvent(new Event("input", { bubbles: true }));
+  button("Сохранить").click();
+  expect(savedItem(ports).elements.map(({ text }) => text)).toEqual(
+    [...others, extra].map((target) => target.textContent),
+  );
+});
+
+it("returns to the written draft when Shift-click removes its last target", () => {
+  document.body.innerHTML = "<main><button>Old target</button><button>New target</button></main>";
+  const [original, replacement] = document.querySelectorAll("main button");
+  if (original === undefined || replacement === undefined) throw new Error("Missing page targets");
+  const ports = fakePorts();
+  start(ports).command("activate");
+  button("Выбрать").click();
+  click(original);
+  field().value = "Keep this comment";
+  field().dispatchEvent(new Event("input", { bubbles: true }));
+
+  button("Добавить элементы").click();
+  shiftClick(original);
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+  expect(field().value).toBe("Keep this comment");
+  expect(button("Сохранить").disabled).toBe(true);
+  expect(panel().textContent).not.toContain("Old target");
+
+  button("Добавить элементы").click();
+  click(replacement);
+  button("Сохранить").click();
+  expect(savedItem(ports).comment).toBe("Keep this comment");
+  expect(savedItem(ports).elements.map(({ text }) => text)).toEqual(["New target"]);
 });
 
 it("copies checked comments in history order with the selected template and the task text", async () => {
@@ -168,13 +228,13 @@ it("copies checked comments in history order with the selected template and the 
 
   button("К списку").click();
   button("2. Second change").click();
-  button("Добавить несколько").click();
+  button("Добавить элементы").click();
   const target = document.createElement("button");
   target.textContent = "Additional element";
   document.body.append(target);
-  click(target);
   window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
   expect(panel().open).toBe(false);
+  shiftClick(target);
   button("Отмена").click();
   expect(field().value).toBe("Second change");
   button("Не сохранять").click();
@@ -182,7 +242,8 @@ it("copies checked comments in history order with the selected template and the 
   expect(control("input", '[aria-label="Выбрать комментарий 1. First change"]').checked).toBe(true);
   expect(control("input", '[aria-label="Выбрать комментарий 3. Third change"]').checked).toBe(true);
   control("input", ".history-controls input").click();
-  button("Промпт выбранных").click();
+  control("input", ".history-controls input").click();
+  button("Промпт всех").click();
   expect(control("select", "select").value).toBe("review");
   expect(control("textarea", ".prompt-task").value).toBe("Check mobile");
   expect(control("textarea", ".prompt").value).toContain("Что сделать: Second change");

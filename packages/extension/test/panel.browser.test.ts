@@ -90,7 +90,7 @@ describe("the panel in a real engine", () => {
     );
   });
 
-  it("finishes adding multiple elements with Enter while an app modal stays open", async () => {
+  it("finishes adding elements on Shift release while an app modal stays open", async () => {
     history.replaceState(null, "", "/orders");
     const pay = appModal();
     const target = document.createElement("button");
@@ -98,14 +98,16 @@ describe("the panel in a real engine", () => {
     pay.after(target);
     await pickAndWrite(pay, "Синяя");
     const add = [...shadow().querySelectorAll("button")].find(
-      (button) => button.textContent === "Добавить несколько",
+      (button) => button.textContent === "Добавить элементы",
     );
-    if (add === undefined) throw new Error("No add-multiple button");
+    if (add === undefined) throw new Error("No add-elements button");
     await clickOverlay(add);
     expect(part<HTMLDialogElement>("dialog.panel").open).toBe(false);
 
+    await userEvent.keyboard("{Shift>}");
     await userEvent.click(target);
-    await userEvent.keyboard("{Enter}");
+    expect(part<HTMLDialogElement>("dialog.panel").open).toBe(false);
+    await userEvent.keyboard("{/Shift}");
 
     expect(document.querySelector("body dialog")?.matches(":modal")).toBe(true);
     expect(part<HTMLDialogElement>("dialog.panel").open).toBe(true);
