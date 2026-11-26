@@ -70,7 +70,7 @@ export function buildForm({
 }): FormBody {
   const field = build("textarea", {
     className: "comment",
-    attributes: { rows: "5", placeholder: "Что поменять в этих элементах" },
+    attributes: { rows: "4", placeholder: "Что поменять в этих элементах" },
   });
   let draft = model.comment;
   field.value = draft;
@@ -118,6 +118,8 @@ export function buildForm({
           build("p", { className: "item-page", text: model.owner ?? "" }),
         ],
       }),
+      label,
+      notice,
       build("div", {
         className: "form-elements",
         children: [
@@ -126,8 +128,6 @@ export function buildForm({
           build("div", { className: "actions", children: [add] }),
         ],
       }),
-      label,
-      notice,
       prompt.root,
       build("div", {
         className: "panel-footer",

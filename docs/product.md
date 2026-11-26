@@ -55,7 +55,7 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 3. Editing an existing item shows "Delete". Saves and deletes do not overwrite changes from another tab. A draft stays tied to the page where it was started; if a single-page app changes routes while the form is open, the user can discard the draft or return to the original page to save it. A prompt closes when its page changes.
 4. The form can open above an app's own modal dialog. Its focus guard runs before listeners further down the event path, but an earlier capture listener on `window` can still act first. See [decisions.md](decisions.md#d13-the-form-the-item-list-and-the-prompt-live-in-the-page-overlay).
 5. The panel uses a closed shadow root. The page's capture-phase listeners can still observe keyboard events, so the panel is not for secret text.
-6. The toolbar, panel and template editor use a shadcn/ui-inspired visual style with neutral surfaces, outline and primary actions, keyboard focus rings, and light and dark palettes.
+6. The toolbar, panel and template editor use a shadcn/ui-inspired visual style with neutral surfaces, a filled primary action, borderless secondary actions, keyboard focus rings, and light and dark palettes.
 
 ## Markers (P-MARK)
 

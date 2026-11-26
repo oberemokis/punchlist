@@ -100,7 +100,6 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
         children: [
           build("button", {
             text: "Закрыть",
-            className: "quiet",
             attributes: { type: "button" },
             onClick: () => actions.close(),
           }),

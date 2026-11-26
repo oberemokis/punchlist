@@ -221,7 +221,6 @@ export function buildPrompt({
             children: [
               build("button", {
                 text: "К списку",
-                className: "quiet",
                 attributes: { type: "button" },
                 onClick: () => actions.openList(),
               }),

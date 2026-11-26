@@ -25,7 +25,7 @@ export interface BarView {
   show(model: BarModel): void;
 }
 
-const IDLE_HINT = "Alt+P — выбор · Shift+клик — несколько элементов";
+const IDLE_HINT = "Alt+P — выбор · Shift+клик — несколько";
 const PICKING_HINT = "Shift+клик — добавить или убрать · Отпустите Shift, чтобы закончить";
 const STALE_HINT = "Расширение обновилось — перезагрузите страницу.";
 
@@ -57,16 +57,11 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     attributes: { role: "toolbar", "aria-label": "Punchlist" },
     children: [
       build("div", {
-        className: "bar-header",
-        children: [
-          build("div", {
-            className: "bar-identity",
-            children: [build("strong", { className: "brand", text: "Punchlist" }), count],
-          }),
-          close,
-        ],
+        className: "bar-identity",
+        children: [build("strong", { className: "brand", text: "Punchlist" }), count],
       }),
       build("div", { className: "bar-actions", children: [pick, list] }),
+      close,
       hint,
     ],
   });
