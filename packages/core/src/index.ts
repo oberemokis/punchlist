@@ -2,6 +2,7 @@
 // selection geometry, prompt rendering and the versioned stored-state schema. It works on DOM
 // nodes handed to it and never touches extension APIs, storage, timers or global window/document.
 export { type BackgroundRequest, parseBackgroundRequest } from "./background-request.ts";
+export { isBlankText, trimText } from "./blank-text.ts";
 export { type Box, parseBox, type Viewport } from "./box.ts";
 export { findBreadcrumbs, type BreadcrumbOptions, type BreadcrumbResult } from "./breadcrumbs.ts";
 export { cleanComponentChain } from "./component-chain.ts";
@@ -20,6 +21,7 @@ export { type FingerprintParts, fingerprintOf } from "./fingerprint.ts";
 export { type Item, type ItemInput, parseItem, parseItemInput } from "./item.ts";
 export { applyItemChange, type ItemChange } from "./item-change.ts";
 export { ALL_MASK_KINDS, type MaskKind, maskText } from "./mask-text.ts";
+export { isSafeIdentifier } from "./safe-identifier.ts";
 export {
   type Envelope,
   envelope,
@@ -27,6 +29,7 @@ export {
   type OpenedMessage,
   openMessage,
 } from "./message-envelope.ts";
+export { type OperationReply, parseOperationReply } from "./operation-reply.ts";
 export {
   type Draft,
   type EditingState,

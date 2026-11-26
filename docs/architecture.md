@@ -42,11 +42,11 @@ A Manifest V3 extension runs in several isolated JavaScript contexts. Each one o
 
 ### Content script (isolated world)
 
-- Renders the overlay inside a shadow root attached to a single host element marked `data-punchlist`: the bar, the hover outline and label, the brush trail, the marquee, outlines and numbered badges. Plain DOM, no framework, so it costs nothing on pages it never touches and cannot clash with the page's framework.
+- Renders the overlay inside a closed shadow root attached to one built-in `div` marked `data-punchlist`: the bar, the hover outline and label, the brush trail, the marquee, outlines and numbered badges. Plain DOM, no framework, so it costs nothing on pages it never touches and cannot clash with the page's framework.
 - Renders the panel in the same shadow root as a native `<dialog>` opened with `showModal()` (D14): the comment form, the item list for the current page and for everything, the prompt with "Copy" and "Clear", and the "not found on page" state (D13). It updates when storage changes.
-- The panel enters the top layer above any app dialog opened before it, and the page, including an app dialog and its focus trap, is inert while the panel is open. Picking therefore happens with the panel closed; when a pick ends the panel opens again with the form. Escape closes the panel through the dialog's `cancel` event, which must not drop a draft comment. Styles go through constructable stylesheets so the page CSP does not block them. Each of these is verified in a real browser.
+- The panel enters the top layer above any app dialog opened before it. WebKit does not make an earlier modal dialog inert, so while the panel is open the content script also stops focus events entering Punchlist in the capture phase on `window`. Earlier window capture listeners can still observe them. Picking happens with the panel closed; when a pick ends the panel opens again with the form. Escape closes the panel through the dialog's `cancel` event, which must not drop a draft comment. Styles go through constructable stylesheets so the page CSP does not block them. Each of these is verified in a real browser.
 - Overlay and panel are plain DOM with no framework or component library (D15). Their state is a discriminated union in `core` changed only by a pure `transition(state, event)`; the content script renders from the state, updates the item list by item id, dispatches `form:input` on every input event of the comment field without re-rendering the field, and sets page-derived text only through `textContent`. Lint rejects `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe` and `createContextualFragment` in `core` and `extension`.
-- Treats the panel as visible to the page: key and focus events reach the page's listeners, so nothing secret is shown or typed there.
+- Treats the panel as visible to the page: key events reach the page's capture-phase listeners, so nothing secret is shown or typed there.
 - Owns picking: capture-phase listeners on `window`, the drag threshold, brush and marquee. Geometry and the choice of elements come from `core`.
 - Describes picked elements with `core` (text, selector, redaction, geometry) and asks the MAIN-world reader for component chains.
 - Tracks markers: `ResizeObserver`, `MutationObserver` filtered to ignore the overlay host, scroll and resize listeners, `transitionend`, a one-second tick, all coalesced into at most one layout pass per animation frame.
@@ -129,12 +129,13 @@ The list of always-allowed origins is not stored: `permissions.getAll` is the so
 
 ## Messages
 
-All cross-context messages carry the version under the `punchlist` key and are parsed by guards from `core` on receipt (`content-command.ts`, `background-request.ts`, `reader-message.ts`); a guard builds a fresh message from the fields it checked. A message that fails parsing, including one of another version after an update, is dropped and logged once.
+All cross-context messages carry the version under the `punchlist` key and are parsed by guards from `core` on receipt (`content-command.ts`, `background-request.ts`, `operation-reply.ts`, `reader-message.ts`); a guard builds a fresh message from the fields it checked. A message that fails parsing, including one of another version after an update, is dropped and logged.
 
 | From → to | Message | Purpose |
 | --- | --- | --- |
-| background → content | `activate`, `deactivate`, `pick:start`, `pick:cancel` | commands and icon |
-| content → background | `item:save`, `item:delete`, `items:clear` (scope), with the page key unless everything is cleared | the background writes `punchlist:items`; every tab redraws from `storage.onChanged` |
+| background → content | `toggle`, `activate`, `deactivate`, `pick:start`, `pick:cancel` | the icon flips Punchlist with `toggle`; commands |
+| content → background | `item:save`, `item:delete`, `items:clear` (scope), with the page key unless everything is cleared | edits and deletes carry the item as opened; the background checks it and writes under the same lock; every tab redraws from `storage.onChanged` |
+| extension response channel | `operation:reply` (`accepted`) | reports whether a command or item change was accepted |
 | content → background | `shot:request` (rect) | capture the visible tab |
 | content → reader | `components:request` (request id) | read a component chain |
 | reader → content | `components:reply` (request id, names) | untrusted |
@@ -145,7 +146,7 @@ Picking, the form and the "not found on page" state stay inside the content scri
 
 1. On pick, the content script keeps a `WeakRef` to the node and builds the selector and fingerprint.
 2. While the node is connected, markers follow the node.
-3. After a reload, or when the node is gone, the selector is resolved; a single match whose fingerprint agrees becomes the new node. Several matches, no match or a different fingerprint mark the item missing.
+3. After a reload, or when the node is gone, a selector without positional steps is resolved; a single match whose fingerprint agrees becomes the new node. Positional steps, several matches, no match or a different fingerprint leave the record unresolved.
 4. A marker is never drawn on a guess.
 
 ## Build, test, run

@@ -2,9 +2,11 @@ import { isOneOf } from "./json-shape.ts";
 import { type Envelope, envelope, openMessage } from "./message-envelope.ts";
 import { failure, type ParseResult, success } from "./parse-result.ts";
 
-// What the background tells the content script of a tab: turn Punchlist on or off there, and start
-// or cancel picking when the user presses a command (docs/architecture.md, Messages).
+// What the background tells the content script of a tab: flip Punchlist on the toolbar icon, turn
+// it on or off there, and start or cancel picking when the user presses a command
+// (docs/architecture.md, Messages).
 export const CONTENT_COMMAND_TYPES = [
+  "toggle",
   "activate",
   "deactivate",
   "pick:start",

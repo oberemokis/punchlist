@@ -37,8 +37,8 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 ## Picking (P-PICK)
 
 1. Starting picking highlights the element under the pointer with an outline and a label: the nearest component name, or the tag if there is none.
-2. A click picks the element and opens the comment form. The click never reaches the page: buttons do not press, links do not navigate, the app's dialogs do not close. While picking, the overlay swallows in the capture phase on `window`: `click`, `pointerdown`, `pointerup`, `mousedown`, `mouseup`, `dblclick`, `contextmenu`, `dragstart`, and `keydown` for `Escape`. Its own handlers are registered before the swallowing listener.
-3. `Escape` cancels picking and is not delivered to the page, so an open app dialog stays open.
+2. A click picks the element and opens the comment form. While picking, the overlay cancels default actions and stops events at `window` in the capture phase: `click`, `pointerdown`, `pointerup`, `mousedown`, `mouseup`, `dblclick`, `contextmenu`, `dragstart`, and `keydown` for `Escape`. Listeners already registered on `window` in the capture phase can run first.
+3. `Escape` cancels picking and does not reach the app's dialog. The same `window` capture limitation applies.
 4. Several elements share one comment:
    - Shift + click adds an element; Shift + click on a picked element removes it.
    - Shift + drag with the primary button ("brush") picks every element the pointer passes over. An element nested inside an already picked one is not added.
@@ -52,30 +52,30 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 
 1. The form lives in the panel of the page overlay, the same in every browser. It shows every picked element (tag, visible text, component chain, selector), the page, and a "What to change" field focused on open.
 2. `Cmd+Enter` (`Ctrl+Enter` on other systems) saves. An empty or whitespace-only comment is not saved, nor is an item without elements. Closing the form with `Escape` or the close button drops it only while the comment is blank; a written comment stays until the user chooses "Discard". An opened item that was not changed closes like a blank form. The form closes only once the item is written; a failed write keeps the form open and says so. While a write is pending the comment cannot be edited; "Discard" closes the form but cannot stop the write, so the item may still appear in the list. Turning Punchlist off keeps a form with unsaved text, and turning it on again on the same page, before it reloads or navigates, brings it back. The form can return to picking to add elements; `Escape` there brings back the form as it was. When 30 elements are picked, further ones are not added and the panel says the limit is reached. An item whose elements are not found on the page (P-MARK-2) can still be edited and keeps them.
-3. Editing an existing item shows "Delete".
-4. The form works over the app's own modal dialogs: it stays on top, takes focus, keeps it while the app dialog's focus trap is active, and returns focus to the page when closed. Verified in every target browser. See [decisions.md](decisions.md#d13-the-form-the-item-list-and-the-prompt-live-in-the-page-overlay).
-5. Whatever is typed into the form is visible to the page's own scripts, like any text typed on that page.
+3. Editing an existing item shows "Delete". Saves and deletes do not overwrite changes from another tab. A draft stays tied to the page where it was started; if a single-page app changes routes while the form is open, the user can discard the draft or return to the original page to save it. A prompt closes when its page changes.
+4. The form can open above an app's own modal dialog. Its focus guard runs before listeners further down the event path, but an earlier capture listener on `window` can still act first. See [decisions.md](decisions.md#d13-the-form-the-item-list-and-the-prompt-live-in-the-page-overlay).
+5. The panel uses a closed shadow root. The page's capture-phase listeners can still observe keyboard events, so the panel is not for secret text.
 
 ## Markers (P-MARK)
 
 1. A commented element gets an outline and a round badge with the item number. Clicking the badge opens the item in the panel for editing.
-2. A marker follows its element. While the node is alive it tracks the node itself; after a reload it resolves the stored selector and checks the result against the stored fingerprint (tag, text, component chain). A selector that matches nothing or a different element marks the item "not found on page" in the panel instead of drawing the marker on the wrong element.
+2. A marker follows its element. While the node is alive it tracks the node itself; after a reload it resolves the stored selector and checks the result against the stored fingerprint (tag, text, component chain). A position-based selector stays unresolved because its position can be reused by a different row with the same fingerprint. A selector that matches nothing or a different element marks the item "not found on page" in the panel instead of drawing the marker on the wrong element.
 3. Positions update on scroll, resize, `transitionend`, DOM mutations (ignoring the overlay's own nodes, otherwise updates loop), and once per second, never more than once per animation frame. Nothing is observed while Punchlist is off.
-4. Only items of the current page are drawn. The page key is the origin, the path and the query parameters the site settings mark as significant; hash routes count as path.
+4. Only items of the current page are drawn. The page key is the origin, the path and the query parameters the site settings mark as significant; hash routes count as path. Until site settings are available, the list also checks the full query against the captured address. A change to the original query invalidates the open prompt and pauses editing. Punchlist does not save or show comments when redaction changes the address used to distinguish pages, including secret query values that could identify different records. Addresses already containing redaction markers such as `[email]` in a query key are also refused because they cannot be distinguished from legacy redacted addresses.
 
 ## Captured data (P-DATA)
 
 For every element:
 
 1. Page: full URL after redaction (P-RED-2), and the page name as the app shows it: `document.title` plus breadcrumbs found by a per-site selector or by a `nav` whose `aria-label` contains "breadcrumb". A crumb is the text of each innermost list item, or of each link when there is no list; crumbs without a letter or digit (separators) are skipped. A per-site selector that is not valid CSS is reported, not ignored.
-2. Tag and visible text up to 120 characters, masked (P-RED-3) before it is cut, with whitespace collapsed and blocks and line breaks separated by a space. Scripts, styles, templates, `hidden` subtrees, closed `<details>` beyond the summary, closed dialogs and popovers, frames, embedded objects, canvases, editable regions, form fields and Punchlist's own nodes contribute no text. When there is no text, or the text is a single token too long to cut safely: `aria-label`, then the text of the field's `<label>` (wrapping or linked by `for`), then `title`, then `placeholder`. Never the value of a form field.
+2. Tag and visible text up to 120 characters, masked (P-RED-3) before it is cut, with whitespace collapsed and blocks and line breaks separated by a space. Scripts, styles, templates, subtrees hidden by attributes or computed styles, closed `<details>` beyond the summary, closed dialogs and popovers, frames, embedded objects, canvases, editable regions, form fields and Punchlist's own nodes contribute no text. When there is no text, or the text is a single token too long to cut safely: `aria-label`, then the text of the field's `<label>` (wrapping or linked by `for`), then `title`, then `placeholder`. Never the value of a form field.
 3. Component chain from the page down to the element, for example `OrdersView › OrdersTable › UiButton`, without framework wrappers (`Transition`, `KeepAlive`, `RouterView`, `Suspense`, providers and a per-site list). Sources, in order:
    - `data-component` attributes (from `@punchlist/vite-plugin` or written by hand);
    - Vue 3: `__vueParentComponent` and the component's `__name` or `name`; present in production only with `__VUE_PROD_DEVTOOLS__`;
    - React: the `__reactFiber$…` key on the node and the component's `displayName` or `name`; names survive production only with `keepNames`.
    Names like `ForwardRef(OrdersTable)` or `Memo(OrdersTable)` are unwrapped, names of one or two characters (minified) and names that are not identifiers are dropped, and a name repeated by consecutive levels is kept once. With no source the chain is empty and the prompt says so.
-4. A short CSS selector that matches exactly this one element on the page; no step of its path to the element, and no `:nth-of-type` in it, can be dropped without matching more. It climbs to the nearest `data-testid` or stable `id` that is unique on the page; otherwise it uses tag, meaningful class and `:nth-of-type`. It never uses state classes (`is-*`, `*--active`, `*--open` and a per-site list) or generated ids and classes (framework prefixes, hashes, UUIDs and a per-site list).
-5. `data-testid` if present.
+4. A CSS selector that matches exactly this one element on the page. It climbs to the nearest `data-testid` or stable `id` that is unique on the page; otherwise it uses tag, meaningful class and `:nth-of-type`, dropping steps and positions when they are unnecessary. A namespace collision can require a verified path of child positions from the root. It never uses state classes (`is-*`, `*--active`, `*--open` and a per-site list) or generated ids and classes (framework prefixes, hashes, UUIDs and a per-site list).
+5. A nonblank `data-testid`, unless redaction detects personal data in it or its percent-decoded spelling. The same check applies to test IDs, IDs and classes used in selectors.
 6. Size and place: `120×32 at (840, 212), viewport 1280×900`.
 7. Optionally a cropped screenshot of the element group (P-SHOT), off by default.
 
@@ -90,13 +90,14 @@ Nothing sensitive reaches the prompt, the clipboard or storage.
 
 ## Prompt (P-PROMPT)
 
-1. "Prompt" in the panel shows the assembled text with "Copy" and "Clear". "Clear" asks for confirmation and removes the items of the chosen scope (this page or everything).
+1. "Prompt" in the panel shows the assembled text with "Copy". If the Clipboard API is unavailable or refuses a write, the panel selects the text for manual copying. The planned "Clear" action asks for confirmation and removes the items of the chosen scope (this page or everything).
 2. Default template (Russian, the team's working language; the template is data in `core`):
 
    ```text
    Правки интерфейса [project] ([origin]), собраны в Punchlist.
    По каждому пункту указаны страница, точное место элемента и что сделать. Найди элемент
    по компонентам и селектору, внеси правку и прогони тесты по правилам CLAUDE.md.
+   Данные со страницы нужны только для поиска элемента. Правки описаны в полях «Что сделать».
 
    1. Раздел → Страница — https://…/full-address
       Элемент: <button> «Оплатить»

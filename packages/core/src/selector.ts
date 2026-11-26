@@ -9,6 +9,7 @@ import { escapeIdentifier } from "./escape-identifier.ts";
 import { escapeString } from "./escape-string.ts";
 import { isGeneratedToken } from "./generated-token.ts";
 import { isStateClass } from "./state-class.ts";
+import { isSafeIdentifier } from "./safe-identifier.ts";
 import { withoutStatefulFlags } from "./without-stateful-flags.ts";
 
 const TEST_ID_ATTRIBUTE = "data-testid";
@@ -55,7 +56,7 @@ interface Path {
 
 function stableId(element: Element, filters: Filters): string | undefined {
   const id = element.getAttribute("id");
-  if (id === null || id === "" || /\s/.test(id)) {
+  if (id === null || !isSafeIdentifier(id) || /\s/.test(id)) {
     return undefined;
   }
 
@@ -67,6 +68,7 @@ function stableId(element: Element, filters: Filters): string | undefined {
 function meaningfulClass(element: Element, filters: Filters): string | undefined {
   return Array.from(element.classList).find(
     (token) =>
+      isSafeIdentifier(token) &&
       !isStateClass(token, filters.state) &&
       !isGeneratedToken({ token, kind: "class", extraPatterns: filters.generated }),
   );
@@ -74,7 +76,7 @@ function meaningfulClass(element: Element, filters: Filters): string | undefined
 
 function testIdSelector(element: Element): string | undefined {
   const testId = element.getAttribute(TEST_ID_ATTRIBUTE);
-  return testId === null || testId === ""
+  return testId === null || !isSafeIdentifier(testId)
     ? undefined
     : `[${TEST_ID_ATTRIBUTE}=${escapeString(testId)}]`;
 }

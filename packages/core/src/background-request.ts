@@ -1,5 +1,5 @@
 import { type Box, parseBox } from "./box.ts";
-import { type ItemInput, parseItemInput } from "./item.ts";
+import { type Item, type ItemInput, parseItem, parseItemInput } from "./item.ts";
 import { isNonBlank, isOneOf } from "./json-shape.ts";
 import { type Envelope, envelope, openMessage } from "./message-envelope.ts";
 import { failure, type ParseResult, success, within } from "./parse-result.ts";
@@ -8,13 +8,32 @@ import { failure, type ParseResult, success, within } from "./parse-result.ts";
 // (docs/architecture.md, Messages). The page key comes from the content script, which sees the URL
 // and the site settings that decide it (P-MARK-4).
 export type BackgroundRequest =
-  | { readonly type: "item:save"; readonly pageKey: string; readonly item: ItemInput }
-  | { readonly type: "item:delete"; readonly pageKey: string; readonly id: string }
+  | {
+      readonly type: "item:save";
+      readonly pageKey: string;
+      readonly item: ItemInput;
+      readonly expected?: Item;
+    }
+  | {
+      readonly type: "item:delete";
+      readonly pageKey: string;
+      readonly id: string;
+      readonly expected?: Item;
+    }
   | { readonly type: "items:clear"; readonly scope: "page"; readonly pageKey: string }
   | { readonly type: "items:clear"; readonly scope: "all" }
   | { readonly type: "shot:request"; readonly rect: Box };
 
 const CLEAR_SCOPES = ["page", "all"] as const;
+
+function parseExpected(value: unknown, id: string): ParseResult<Item | undefined> {
+  if (value === undefined) return success(undefined);
+
+  const item = parseItem(value);
+  if (!item.ok) return within("expected", item);
+  if (item.value.id !== id) return failure("expected.id");
+  return item;
+}
 
 function parseFields(
   type: string,
@@ -29,14 +48,30 @@ function parseFields(
       const item = parseItemInput(fields["item"]);
       if (!item.ok) return within("item", item);
 
-      return success({ type, pageKey, item: item.value });
+      const expected = parseExpected(fields["expected"], item.value.id);
+      if (!expected.ok) return expected;
+
+      return success({
+        type,
+        pageKey,
+        item: item.value,
+        ...(expected.value === undefined ? {} : { expected: expected.value }),
+      });
     }
     case "item:delete": {
       const { id } = fields;
       if (!isNonBlank(pageKey)) return failure("pageKey");
       if (!isNonBlank(id)) return failure("id");
 
-      return success({ type, pageKey, id });
+      const expected = parseExpected(fields["expected"], id);
+      if (!expected.ok) return expected;
+
+      return success({
+        type,
+        pageKey,
+        id,
+        ...(expected.value === undefined ? {} : { expected: expected.value }),
+      });
     }
     case "items:clear": {
       const { scope } = fields;

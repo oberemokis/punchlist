@@ -7,12 +7,11 @@
 // number behind.
 
 import { ALL_MASK_KINDS, type MaskKind, maskText } from "./mask-text.ts";
+import { canRenderContents, firstSummary, textVisibility } from "./rendered-visibility.ts";
+export { OWN_NODE_ATTRIBUTE } from "./rendered-visibility.ts";
 
 /** Longest text kept, in code points, including the ellipsis. */
 export const TEXT_MAX_LENGTH = 120;
-
-/** Marks the overlay's own nodes, which never count as page content. */
-export const OWN_NODE_ATTRIBUTE = "data-punchlist";
 
 export interface VisibleTextOptions {
   /** Kinds of personal data to mask; an empty list turns masking off (P-SET-6). */
@@ -28,22 +27,6 @@ const COLLECTED_MAX_LENGTH = 1024;
 
 // Digits and the separators of grouped card and phone numbers at the end of collapsed text.
 const TRAILING_NUMBER = /[\d ()+.\-\u2010-\u2013]+$/u;
-
-// Elements whose content is never rendered as text, whatever the page's CSS. <output> shows a
-// computed form value, which P-DATA-2 keeps out like any other field value.
-const SKIPPED_TAGS = new Set([
-  "canvas",
-  "datalist",
-  "iframe",
-  "noscript",
-  "object",
-  "output",
-  "script",
-  "select",
-  "style",
-  "template",
-  "textarea",
-]);
 
 // Elements whose boundaries separate words even when the markup has no whitespace between them.
 const BREAKING_TAGS = new Set([
@@ -82,40 +65,14 @@ const BREAKING_TAGS = new Set([
   "ul",
 ]);
 
-const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
-
 function isElement(node: Node): node is Element {
   return node.nodeType === node.ELEMENT_NODE;
-}
-
-// The browser hides a popover until it opens, whatever the page's CSS. An engine that cannot
-// parse `:popover-open` does not support popovers either, so the element is treated as closed.
-function isClosedPopover(element: Element): boolean {
-  if (!element.hasAttribute("popover")) {
-    return false;
-  }
-
-  try {
-    return !element.matches(":popover-open");
-  } catch {
-    return true;
-  }
-}
-
-function isSkipped(element: Element): boolean {
-  return (
-    SKIPPED_TAGS.has(element.localName) ||
-    element.hasAttribute("hidden") ||
-    (element.localName === "dialog" && !element.hasAttribute("open")) ||
-    isClosedPopover(element) ||
-    element.hasAttribute(OWN_NODE_ATTRIBUTE) ||
-    element.matches(EDITABLE_SELECTOR)
-  );
 }
 
 interface Collector {
   text: string;
   truncated: boolean;
+  readonly range?: Range;
 }
 
 // Appends text with whitespace collapsed; only characters that survive the collapse count
@@ -138,35 +95,51 @@ function append(collector: Collector, piece: string): void {
 }
 
 // A closed <details> shows only its first <summary>.
-function renderedChildren(node: Node): Node[] {
-  if (isElement(node) && node.localName === "details" && !node.hasAttribute("open")) {
-    const summary = Array.from(node.children).find((child) => child.localName === "summary");
+function renderedChildren(node: Element): Node[] {
+  if (node.localName === "details" && !node.hasAttribute("open")) {
+    const summary = firstSummary(node);
     return summary === undefined ? [] : [summary];
   }
 
-  return Array.from(node.childNodes);
+  const children = Array.from(node.childNodes);
+  if (node.shadowRoot === null) return children;
+
+  return children.filter((child) => "assignedSlot" in child && child.assignedSlot !== null);
 }
 
-function collect(node: Node, collector: Collector): void {
+function hasTextLayout(node: Node, range: Range | undefined): boolean {
+  if (range === undefined) return true;
+
+  range.selectNodeContents(node);
+  return range.getClientRects().length > 0;
+}
+
+function collect(node: Element, collector: Collector, visibility = textVisibility(node)): void {
+  if (visibility === "hidden-subtree") return;
+
   for (const child of renderedChildren(node)) {
     if (collector.truncated) {
       return;
     }
 
     if (child.nodeType === child.TEXT_NODE) {
-      append(collector, child.nodeValue ?? "");
+      if (visibility === "visible" && hasTextLayout(child, collector.range))
+        append(collector, child.nodeValue ?? "");
       continue;
     }
 
-    if (!isElement(child) || isSkipped(child)) {
+    if (!isElement(child)) {
       continue;
     }
+
+    const childVisibility = textVisibility(child);
+    if (childVisibility === "hidden-subtree") continue;
 
     const breaks = BREAKING_TAGS.has(child.localName);
     if (breaks) {
       append(collector, " ");
     }
-    collect(child, collector);
+    collect(child, collector, childVisibility);
     if (breaks) {
       append(collector, " ");
     }
@@ -214,11 +187,19 @@ export function cleanText(text: string, options: VisibleTextOptions = {}): strin
 
 /** The element's own text as the user sees it, or an empty string. */
 export function visibleText(element: Element, options: VisibleTextOptions = {}): string {
-  if (isSkipped(element) || element.closest(EDITABLE_SELECTOR) !== null) {
+  if (!canRenderContents(element)) {
     return "";
   }
 
-  const collector: Collector = { text: "", truncated: false };
+  // Unassigned text in a closed shadow host may have visible computed styles on its
+  // parent even though the text itself has no layout. Documents without a viewport
+  // have no layout to consult, so use the structural checks alone there.
+  const document = element.ownerDocument;
+  const { clientWidth = 0, clientHeight = 0 } = document.documentElement ?? {};
+  const collector: Collector =
+    clientWidth > 0 || clientHeight > 0
+      ? { text: "", truncated: false, range: document.createRange() }
+      : { text: "", truncated: false };
   collect(element, collector);
 
   return finish(collector, options);
