@@ -10,3 +10,4 @@
 - [Canonical origin round-trip](knowledge_url_origin_canonical.md) — `new URL(k).origin === k` rejects trailing slash, upper case, default port and Unicode hosts, accepts punycode and a trailing dot; site keys must come from `.origin`.
 - [JSC misses u-regex matches after a lone surrogate](knowledge_jsc_lone_surrogate_u_regex.md) — `"\ud800\ufeff"` trailing-class match found in V8, not in JSC (Safari); probe lone surrogates in WebKit/Bun.
 - [Async Clipboard in a content script requires a secure page](knowledge_content_script_clipboard_context.md) — `navigator.clipboard.writeText()` is unavailable on ordinary HTTP pages; a loopback fixture does not exercise that restriction.
+- [Page CSS can override custom properties declared on the shadow host](knowledge_shadow_host_custom_properties.md) — normal outer author rules win on the host, and `all: initial` leaves custom properties alone; define private theme tokens inside the root.
