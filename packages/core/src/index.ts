@@ -3,6 +3,8 @@
 // nodes handed to it and never touches extension APIs, storage, timers or global window/document.
 export { type BackgroundRequest, parseBackgroundRequest } from "./background-request.ts";
 export { type Box, parseBox, type Viewport } from "./box.ts";
+export { findBreadcrumbs, type BreadcrumbOptions, type BreadcrumbResult } from "./breadcrumbs.ts";
+export { cleanComponentChain } from "./component-chain.ts";
 export {
   CONTENT_COMMAND_TYPES,
   type ContentCommand,
@@ -10,9 +12,11 @@ export {
   parseContentCommand,
 } from "./content-command.ts";
 export { type ElementRecord, parseElementRecord } from "./element-record.ts";
+export { type ElementText, type ElementTextSource, elementText } from "./element-text.ts";
 export { escapeIdentifier } from "./escape-identifier.ts";
 export { escapeString } from "./escape-string.ts";
 export { type GeneratedTokenQuery, isGeneratedToken, type TokenKind } from "./generated-token.ts";
+export { type FingerprintParts, fingerprintOf } from "./fingerprint.ts";
 export { type Item, type ItemInput, parseItem, parseItemInput } from "./item.ts";
 export { applyItemChange, type ItemChange } from "./item-change.ts";
 export { ALL_MASK_KINDS, type MaskKind, maskText } from "./mask-text.ts";
@@ -23,8 +27,10 @@ export {
   type OpenedMessage,
   openMessage,
 } from "./message-envelope.ts";
+export { pageKey, type PageKeyOptions, type PageKeyResult } from "./page-key.ts";
 export { type ParseFailure, type ParseResult, type ParseSuccess } from "./parse-result.ts";
 export { PICK_LIMIT } from "./pick-limit.ts";
+export { type Place, placeOf } from "./place.ts";
 export {
   COMPONENT_NAME_MAX_LENGTH,
   COMPONENT_NAMES_LIMIT,
@@ -72,3 +78,10 @@ export {
   type StoredSitesResult,
   SITES_VERSION,
 } from "./stored-sites.ts";
+export {
+  cleanText,
+  OWN_NODE_ATTRIBUTE,
+  TEXT_MAX_LENGTH,
+  visibleText,
+  type VisibleTextOptions,
+} from "./visible-text.ts";

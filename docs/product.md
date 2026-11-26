@@ -67,13 +67,13 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 
 For every element:
 
-1. Page: full URL after redaction (P-RED-2), and the page name as the app shows it: `document.title` plus breadcrumbs found by a per-site selector or by `nav[aria-label*="breadcrumb" i]`.
-2. Tag and visible text up to 120 characters. With no text: `aria-label`, then `title`, then `placeholder`. Never the value of a form field.
+1. Page: full URL after redaction (P-RED-2), and the page name as the app shows it: `document.title` plus breadcrumbs found by a per-site selector or by a `nav` whose `aria-label` contains "breadcrumb". A crumb is the text of each innermost list item, or of each link when there is no list; crumbs without a letter or digit (separators) are skipped. A per-site selector that is not valid CSS is reported, not ignored.
+2. Tag and visible text up to 120 characters, masked (P-RED-3) before it is cut, with whitespace collapsed and blocks and line breaks separated by a space. Scripts, styles, templates, `hidden` subtrees, closed `<details>` beyond the summary, closed dialogs and popovers, frames, embedded objects, canvases, editable regions, form fields and Punchlist's own nodes contribute no text. When there is no text, or the text is a single token too long to cut safely: `aria-label`, then the text of the field's `<label>` (wrapping or linked by `for`), then `title`, then `placeholder`. Never the value of a form field.
 3. Component chain from the page down to the element, for example `OrdersView › OrdersTable › UiButton`, without framework wrappers (`Transition`, `KeepAlive`, `RouterView`, `Suspense`, providers and a per-site list). Sources, in order:
    - `data-component` attributes (from `@punchlist/vite-plugin` or written by hand);
    - Vue 3: `__vueParentComponent` and the component's `__name` or `name`; present in production only with `__VUE_PROD_DEVTOOLS__`;
    - React: the `__reactFiber$…` key on the node and the component's `displayName` or `name`; names survive production only with `keepNames`.
-   With no source the chain is empty and the prompt says so.
+   Names like `ForwardRef(OrdersTable)` or `Memo(OrdersTable)` are unwrapped, names of one or two characters (minified) and names that are not identifiers are dropped, and a name repeated by consecutive levels is kept once. With no source the chain is empty and the prompt says so.
 4. A short CSS selector that matches exactly this one element on the page; no step of its path to the element, and no `:nth-of-type` in it, can be dropped without matching more. It climbs to the nearest `data-testid` or stable `id` that is unique on the page; otherwise it uses tag, meaningful class and `:nth-of-type`. It never uses state classes (`is-*`, `*--active`, `*--open` and a per-site list) or generated ids and classes (framework prefixes, hashes, UUIDs and a per-site list).
 5. `data-testid` if present.
 6. Size and place: `120×32 at (840, 212), viewport 1280×900`.
