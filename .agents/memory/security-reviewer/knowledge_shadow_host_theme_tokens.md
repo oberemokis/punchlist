@@ -15,4 +15,11 @@ shorthand also have an image-valued path.
 
 How to apply: set theme tokens on the private shadow descendants that consume
 them, use `background-color` for palette colors, and check the light and dark
-rules for the same boundary.
+rules for the same boundary. This isolates ordinary cascade and inheritance.
+
+[CSS Properties and Values API §2.8](https://drafts.css-houdini.org/css-properties-values-api-1/#shadow-dom)
+and Chromium's `PropertyRegistration::From` use a document-wide registry, as
+confirmed on 2026-11-26. A registration from the page can still change the type,
+initial value or inheritance of a matching custom property in a closed shadow
+root. For a palette that must remain independent of the page, use literal
+values in the shipped shadow stylesheet or resolve shared tokens at build time.
