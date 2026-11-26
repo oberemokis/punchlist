@@ -38,6 +38,12 @@ equivalent for the current tests but still "killed" as a sign of a
 seed-dependent property failure or a timeout, and rerun before trusting it.
 fast-check picks a new seed each run.
 
-Sources: probe on the staged `buildSelector` diff, 2026-11-26; browser-mode
+The author may restage while the review runs. Before reporting, diff every
+scratch file against `git show :<file>`; when they differ, refresh the copy and
+rerun the mutants that touch the changed files. To confirm a gap, put the
+candidate killing rows in an extra scratch test file, check they pass on the
+staged code, then rerun the surviving mutants against it.
+
+Sources: restaged `redact-url.ts` during the redaction review, 2026-11-26; probe on the staged `buildSelector` diff, 2026-11-26; browser-mode
 probe of `selector.browser.test.ts` with Vitest 5.1.2 and
 `@vitest/browser-playwright` 5.1.2, 2026-11-26.
