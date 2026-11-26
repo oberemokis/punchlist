@@ -4,6 +4,14 @@
 export { escapeIdentifier } from "./escape-identifier.ts";
 export { escapeString } from "./escape-string.ts";
 export { type GeneratedTokenQuery, isGeneratedToken, type TokenKind } from "./generated-token.ts";
+export { ALL_MASK_KINDS, type MaskKind, maskText } from "./mask-text.ts";
+export {
+  redactUrl,
+  type UrlRedactionFailure,
+  type UrlRedactionOptions,
+  type UrlRedactionResult,
+} from "./redact-url.ts";
+export { isSecretParameter } from "./secret-parameter.ts";
 export {
   buildSelector,
   type SelectorFailure,
