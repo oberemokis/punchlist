@@ -45,6 +45,17 @@ export {
 export { transition } from "./overlay-transition.ts";
 export { pageKey, type PageKeyOptions, type PageKeyResult } from "./page-key.ts";
 export { type ParseFailure, type ParseResult, type ParseSuccess } from "./parse-result.ts";
+export {
+  DRAG_THRESHOLD,
+  isDrag,
+  isInsideBox,
+  isWithinPicked,
+  marqueeBox,
+  type MarqueeCandidate,
+  marqueeTargets,
+  outermost,
+  type Point,
+} from "./pick-geometry.ts";
 export { PICK_LIMIT } from "./pick-limit.ts";
 export { type Place, placeOf } from "./place.ts";
 export { type PromptOptions, renderPrompt } from "./prompt.ts";
