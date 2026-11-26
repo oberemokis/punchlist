@@ -1,0 +1,68 @@
+import { type Box, parseBox } from "./box.ts";
+import { type ItemInput, parseItemInput } from "./item.ts";
+import { isNonBlank, isOneOf } from "./json-shape.ts";
+import { type Envelope, envelope, openMessage } from "./message-envelope.ts";
+import { failure, type ParseResult, success, within } from "./parse-result.ts";
+
+// What a content script asks of the background, the only writer of items and screenshots
+// (docs/architecture.md, Messages). The page key comes from the content script, which sees the URL
+// and the site settings that decide it (P-MARK-4).
+export type BackgroundRequest =
+  | { readonly type: "item:save"; readonly pageKey: string; readonly item: ItemInput }
+  | { readonly type: "item:delete"; readonly pageKey: string; readonly id: string }
+  | { readonly type: "items:clear"; readonly scope: "page"; readonly pageKey: string }
+  | { readonly type: "items:clear"; readonly scope: "all" }
+  | { readonly type: "shot:request"; readonly rect: Box };
+
+const CLEAR_SCOPES = ["page", "all"] as const;
+
+function parseFields(
+  type: string,
+  fields: Readonly<Record<string, unknown>>,
+): ParseResult<BackgroundRequest> {
+  const { pageKey } = fields;
+
+  switch (type) {
+    case "item:save": {
+      if (!isNonBlank(pageKey)) return failure("pageKey");
+
+      const item = parseItemInput(fields["item"]);
+      if (!item.ok) return within("item", item);
+
+      return success({ type, pageKey, item: item.value });
+    }
+    case "item:delete": {
+      const { id } = fields;
+      if (!isNonBlank(pageKey)) return failure("pageKey");
+      if (!isNonBlank(id)) return failure("id");
+
+      return success({ type, pageKey, id });
+    }
+    case "items:clear": {
+      const { scope } = fields;
+      if (!isOneOf(scope, CLEAR_SCOPES)) return failure("scope");
+      if (scope === "all") return success({ type, scope });
+      if (!isNonBlank(pageKey)) return failure("pageKey");
+
+      return success({ type, scope, pageKey });
+    }
+    case "shot:request": {
+      const rect = parseBox(fields["rect"]);
+      if (!rect.ok) return within("rect", rect);
+
+      return success({ type, rect: rect.value });
+    }
+    default:
+      return failure("type");
+  }
+}
+
+// Builds a fresh request from the checked fields, so nothing else a sender put in reaches storage.
+export function parseBackgroundRequest(value: unknown): ParseResult<Envelope<BackgroundRequest>> {
+  const opened = openMessage(value);
+  if (!opened.ok) return opened;
+
+  const request = parseFields(opened.value.type, opened.value.fields);
+
+  return request.ok ? success(envelope(request.value)) : request;
+}

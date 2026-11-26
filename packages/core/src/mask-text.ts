@@ -2,6 +2,7 @@
 // docs/product.md). Each match becomes its kind in brackets, such as `[email]`. No replacement
 // matches any pattern again, so masking twice changes nothing.
 
+import { assertNever } from "./assert-never.ts";
 import { longestCard } from "./card-number.ts";
 import { maskSpans } from "./digit-groups.ts";
 import { longestPhone } from "./phone-number.ts";
@@ -30,12 +31,8 @@ function maskKind(text: string, kind: MaskKind): string {
     case "phone":
       return maskSpans(text, "[phone]", longestPhone);
     default:
-      return assertNever(kind);
+      return assertNever(kind, "mask kind");
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unexpected mask kind: ${String(value)}`);
 }
 
 /**

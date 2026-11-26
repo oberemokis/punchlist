@@ -79,7 +79,8 @@ The dependency direction is enforced by lint rules (see `AGENTS.md`).
 ## Data model
 
 ```ts
-// Sketch; the authoritative types live in core/schema once implemented.
+// Sketch; the authoritative types and their guards live in core: stored-items.ts, item.ts,
+// element-record.ts and stored-sites.ts.
 interface StoredItems {
   version: 1;
   items: Record<PageKey, Item[]>;
@@ -121,19 +122,19 @@ Every storage key has exactly one writing context. The others read it and listen
 | `punchlist:items` | `local` | `StoredItems` | background |
 | `punchlist:sites` | `local` | `StoredSites` | options page |
 | `punchlist:shots:<id>` | `local` | one screenshot | background |
-| `punchlist:backup:<timestamp>` | `local` | unreadable data kept aside (P-STORE-2) | whichever context found it, once |
+| `punchlist:backup:<items or sites>:<ISO time>` | `local` | unreadable data kept aside (P-STORE-2) | whichever context found it, once |
 | `punchlist:tabs` | `session` | which tabs are active and picking | background |
 
 The list of always-allowed origins is not stored: `permissions.getAll` is the source of truth (in Safari it also reflects what the user allowed in Safari's settings). The content script writes nothing; it sends saves, deletions and missing markers to the background by message.
 
 ## Messages
 
-All cross-context messages are versioned and parsed by guards from `core/schema` on receipt. A message that fails parsing is dropped and logged once.
+All cross-context messages carry the version under the `punchlist` key and are parsed by guards from `core` on receipt (`content-command.ts`, `background-request.ts`, `reader-message.ts`); a guard builds a fresh message from the fields it checked. A message that fails parsing, including one of another version after an update, is dropped and logged once.
 
 | From → to | Message | Purpose |
 | --- | --- | --- |
 | background → content | `activate`, `deactivate`, `pick:start`, `pick:cancel` | commands and icon |
-| content → background | `item:save`, `item:delete`, `items:clear` (scope) | the background writes `punchlist:items`; every tab redraws from `storage.onChanged` |
+| content → background | `item:save`, `item:delete`, `items:clear` (scope), with the page key unless everything is cleared | the background writes `punchlist:items`; every tab redraws from `storage.onChanged` |
 | content → background | `shot:request` (rect) | capture the visible tab |
 | content → reader | `components:request` (request id) | read a component chain |
 | reader → content | `components:reply` (request id, names) | untrusted |
