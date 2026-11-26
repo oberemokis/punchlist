@@ -24,7 +24,22 @@ const hardCharacter = fc.oneof(
   fc.string({ unit: "binary", minLength: 1, maxLength: 1 }),
   codeUnitIn(FIRST_SURROGATE, LAST_SURROGATE),
   codeUnitIn(FIRST_C1_CONTROL, LAST_C1_CONTROL),
-  fc.constantFrom("\u0000", "-", "0", "9", "\\", '"', "#", ".", ":", "[", " ", "\t"),
+  fc.constantFrom(
+    "\u0000",
+    "-",
+    "0",
+    "9",
+    "\\",
+    '"',
+    "#",
+    ".",
+    ":",
+    "[",
+    " ",
+    "\t",
+    "\u2028",
+    "\u2029",
+  ),
 );
 const hardToken = fc.string({ unit: hardCharacter, maxLength: 6 });
 
@@ -64,6 +79,20 @@ describe("buildSelector in real engines", () => {
     doc.body.append(first, second);
 
     expect(selectorOf(second)).toBe("p:nth-of-type(2)");
+  });
+
+  it("keeps the selector on one line when an id or test id holds a line separator", () => {
+    const doc = freshDocument();
+    const tagged = doc.createElement("button");
+    const anchored = doc.createElement("section");
+    tagged.setAttribute("data-testid", "pay\u2028now");
+    anchored.id = "main\u0085";
+    doc.body.append(tagged, anchored);
+
+    expect(selectorOf(tagged)).toBe('[data-testid="pay\\2028 now"]');
+    expect(selectorOf(anchored)).toBe("#main\\85 ");
+    expectMatchesOnly(tagged, selectorOf(tagged));
+    expectMatchesOnly(anchored, selectorOf(anchored));
   });
 
   it("skips an id with a NUL as an anchor", () => {

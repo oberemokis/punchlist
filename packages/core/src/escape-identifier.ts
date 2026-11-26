@@ -2,7 +2,13 @@
 // back to the same value. CSS.escape does the same, but core never reaches for the global window
 // (see AGENTS.md).
 
-import { codePointEscape, isControl, isDigit, REPLACEMENT_CHARACTER } from "./code-point.ts";
+import {
+  codePointEscape,
+  isControl,
+  isLineSeparator,
+  isDigit,
+  REPLACEMENT_CHARACTER,
+} from "./code-point.ts";
 
 const HYPHEN = 0x2d;
 const LOW_LINE = 0x5f;
@@ -23,7 +29,10 @@ function isIdentifierCharacter(codePoint: number): boolean {
   );
 }
 
-/** Serializes `value` as a CSS identifier (https://drafts.csswg.org/cssom/#serialize-an-identifier). */
+/**
+ * Serializes `value` as a CSS identifier (https://drafts.csswg.org/cssom/#serialize-an-identifier),
+ * with line separators escaped as well (see isLineSeparator).
+ */
 export function escapeIdentifier(value: string): string {
   const codePoints = Array.from(value, (character) => character.codePointAt(0) ?? 0);
   const first = codePoints[0];
@@ -37,7 +46,12 @@ export function escapeIdentifier(value: string): string {
 
     if (codePoint === 0) {
       result += REPLACEMENT_CHARACTER;
-    } else if (isControl(codePoint) || startsWithDigit || digitAfterHyphen) {
+    } else if (
+      isControl(codePoint) ||
+      isLineSeparator(codePoint) ||
+      startsWithDigit ||
+      digitAfterHyphen
+    ) {
       result += codePointEscape(codePoint);
     } else if (loneHyphen) {
       result += `\\${character}`;

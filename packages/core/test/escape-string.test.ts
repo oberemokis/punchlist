@@ -10,6 +10,8 @@ describe("escapeString", () => {
     ["line\nbreak", '"line\\a break"'],
     ["a\u0000b", '"a�b"'],
     ["a\uD800", '"a\uD800"'],
+    ["a\u2028b\u0085", '"a\\2028 b\\85 "'],
+    ["a\u2029", '"a\\2029 "'],
   ])("serializes %j as %j", (value, expected) => {
     expect(escapeString(value)).toBe(expected);
   });
