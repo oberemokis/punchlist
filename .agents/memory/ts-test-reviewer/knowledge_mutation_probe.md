@@ -26,6 +26,12 @@ provider with chromium, firefox and webkit instances, and for Firefox on macOS
 27 the `MOZ_APP_DATA`/`MOZ_LOCAL_APP_DATA` env from the repository
 `vitest.config.ts`. One run of a 15-test file in three engines takes ~3 s.
 
+A mutant that makes a linear scan quadratic on a 300k-character input does
+not fail: the synchronous test never yields, so Vitest's test timeout cannot
+fire and the run hangs (killed after 200 s). Run such mutants under the shell
+tool's timeout and kill the leftover Vitest workers (`pgrep -fl vitest`), then
+restore the mutated scratch file by hand.
+
 ## Why
 
 The review protocol forbids writes into the checkout; surviving mutations are
@@ -46,4 +52,5 @@ staged code, then rerun the surviving mutants against it.
 
 Sources: restaged `redact-url.ts` during the redaction review, 2026-11-26; probe on the staged `buildSelector` diff, 2026-11-26; browser-mode
 probe of `selector.browser.test.ts` with Vitest 5.1.2 and
-`@vitest/browser-playwright` 5.1.2, 2026-11-26.
+`@vitest/browser-playwright` 5.1.2, 2026-11-26; regex-trim mutant of
+`trimText` in the step C review (unstaged working tree), 2026-11-26.

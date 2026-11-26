@@ -26,4 +26,11 @@ For a per-site pattern test, check that the token survives the built-in rules
 (assert the selector without options contains it, for example `#ui-main`),
 then assert it is gone with the option. The same holds for state patterns.
 
-Source: staged review of `packages/core/test/selector.test.ts`, 2026-11-26.
+The same trap holds for per-site secret parameters (`extraParameters` of
+`UrlRedactionOptions`, P-SET-5): `isSecretParameter` already redacts `sid`,
+`ticket`, `code`, `pin`, `key`, `auth` and more by default. A probe test with
+`?ticket=abc123` and `extraParameters: ["ticket"]` kept passing when `pageKey`
+stopped forwarding its redaction options; `voucher` killed the mutant.
+
+Sources: staged review of `packages/core/test/selector.test.ts`, 2026-11-26;
+probe on `pageKey` in the element-description review, 2026-11-26.
