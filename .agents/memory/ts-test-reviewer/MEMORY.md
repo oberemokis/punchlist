@@ -6,3 +6,4 @@
 - [toEqual on DOM nodes checks structure, not identity](knowledge_dom_toequal.md) — Vitest 5.1.2 uses isEqualNode, so `toEqual([element])` accepts an identical sibling; use length plus `toBe`.
 - [Properties on a far cut must make the cut visible](knowledge_two_stage_cut_property.md) — filler before data cut at 1024 never reaches the 120-point output; prefix a JWT that masks short.
 - [Geometry test blind spots](knowledge_geometry_test_blind_spots.md) — boxes at the origin hide axis swaps and a dropped top edge; boundaries written with the exported constant do not pin the product number.
+- [Detached host tests must distinguish pass-through from disposal](knowledge_overlay_disposal_oracles.md) — an orphan can let events through and ignore `activate` while still running; assert a path that can change state and that old subscriptions actually stop.
