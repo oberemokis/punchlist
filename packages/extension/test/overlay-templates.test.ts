@@ -43,9 +43,7 @@ function stored(...templates: PromptTemplate[]): unknown {
 async function openEditor(ports: FakePorts): Promise<void> {
   start(ports).command("activate");
   await settle();
-  button("Список").click();
-  button("Открыть промпт").click();
-  button("Править шаблоны").click();
+  button("Шаблон").click();
 }
 
 function nameField(): HTMLInputElement {
@@ -117,6 +115,7 @@ describe("the template editor in the panel", () => {
     expect(chooser().value).toBe("request-1");
 
     button("Назад").click();
+    button("Шаблон").click();
     const options = [...panel().querySelectorAll("select option")].map(
       (entry) => entry.textContent,
     );
@@ -226,7 +225,7 @@ describe("the template editor in the panel", () => {
 
     expect(status()).toBe("Точно удалить?");
     button("Назад").click();
-    button("Править шаблоны").click();
+    button("Шаблон").click();
     expect(status()).toBe("");
     button("Удалить").click();
     await settle();
@@ -234,17 +233,140 @@ describe("the template editor in the panel", () => {
     expect(ports.sent).toEqual([]);
   });
 
-  it("builds the editor from the templates as they are now, not as the view was built", async () => {
+  it("builds the editor from the templates as they are now, and follows later changes", async () => {
     const ports = fakePorts(storeWithItem("Текст"), stored());
     start(ports).command("activate");
     await settle();
-    button("Список").click();
-    button("Открыть промпт").click();
     ports.changeTemplates(stored(MINE));
     await settle();
-    button("Править шаблоны").click();
+    button("Шаблон").click();
 
     expect([...chooser().options].map((option) => option.value)).toEqual(["", "mine"]);
+    ports.changeTemplates(stored(MINE, { id: "other", name: "Другой", body: "{prompt}" }));
+    await settle();
+    expect([...chooser().options].map((option) => option.value)).toEqual(["", "mine", "other"]);
+  });
+
+  describe("choosing the template that copying uses", () => {
+    function usage(): string {
+      return panel().querySelector(".template-use .muted")?.textContent ?? "";
+    }
+
+    async function copyFromList(copied: string[]): Promise<void> {
+      button("Назад").click();
+      button("Список").click();
+      button("Скопировать").click();
+      await settle();
+      expect(copied).toHaveLength(1);
+    }
+
+    function copying(copied: string[]): FakePorts {
+      return {
+        ...fakePorts(storeWithItem("Текст"), stored(MINE)),
+        copy: async (text: string) => {
+          copied.push(text);
+          return true;
+        },
+      };
+    }
+
+    it("copies with the standard template until one is chosen", async () => {
+      const copied: string[] = [];
+      await openEditor(copying(copied));
+      await settle();
+
+      expect(usage()).toBe("При копировании используется стандартный шаблон.");
+      await copyFromList(copied);
+      expect(copied[0]).toMatch(/^# Правки интерфейса/u);
+    });
+
+    it("copies with the template chosen in the editor, and goes back to the standard one", async () => {
+      const copied: string[] = [];
+      await openEditor(copying(copied));
+      await settle();
+      chooser().value = "mine";
+      chooser().dispatchEvent(new Event("change"));
+      button("Использовать").click();
+
+      expect(usage()).toBe("При копировании используется шаблон «Мой шаблон».");
+      expect(button("Не использовать")).toBeInstanceOf(HTMLButtonElement);
+      await copyFromList(copied);
+      expect(copied[0]).toMatch(/^Сначала:\n\n\n# Правки интерфейса/u);
+
+      button("Закрыть").click();
+      button("Шаблон").click();
+      chooser().value = "mine";
+      chooser().dispatchEvent(new Event("change"));
+      expect(usage()).toBe("При копировании используется шаблон «Мой шаблон».");
+      button("Не использовать").click();
+      expect(usage()).toBe("При копировании используется стандартный шаблон.");
+    });
+
+    it("shows the text with the chosen template when the browser refuses the copy", async () => {
+      const ports = { ...fakePorts(storeWithItem("Текст"), stored(MINE)), copy: async () => false };
+      await openEditor(ports);
+      await settle();
+      chooser().value = "mine";
+      chooser().dispatchEvent(new Event("change"));
+      button("Использовать").click();
+      button("Назад").click();
+      button("Список").click();
+      button("Скопировать").click();
+      await settle();
+
+      const prompt = panel().querySelector("textarea.prompt");
+      expect(prompt instanceof HTMLTextAreaElement ? prompt.value : "").toMatch(
+        /^Сначала:\n\n\n# Правки интерфейса/u,
+      );
+    });
+
+    it("forgets the choice when the template is deleted in another tab", async () => {
+      const ports = copying([]);
+      await openEditor(ports);
+      await settle();
+      chooser().value = "mine";
+      chooser().dispatchEvent(new Event("change"));
+      button("Использовать").click();
+      expect(usage()).toBe("При копировании используется шаблон «Мой шаблон».");
+
+      ports.changeTemplates(stored());
+      await settle();
+
+      expect(usage()).toBe("При копировании используется стандартный шаблон.");
+    });
+
+    it("forgets the choice when Punchlist is turned off", async () => {
+      const ports = copying([]);
+      const shown = start(ports);
+      shown.command("activate");
+      await settle();
+      button("Шаблон").click();
+      chooser().value = "mine";
+      chooser().dispatchEvent(new Event("change"));
+      button("Использовать").click();
+
+      shown.command("deactivate");
+      shown.command("activate");
+      await settle();
+      button("Шаблон").click();
+
+      expect(usage()).toBe("При копировании используется стандартный шаблон.");
+    });
+
+    it("falls back to the standard template when the chosen one is deleted", async () => {
+      const ports = copying([]);
+      await openEditor(ports);
+      await settle();
+      chooser().value = "mine";
+      chooser().dispatchEvent(new Event("change"));
+      button("Использовать").click();
+      button("Удалить").click();
+      button("Точно удалить?").click();
+      await settle();
+      ports.answer(true);
+      await settle();
+      expect(usage()).toBe("При копировании используется стандартный шаблон.");
+    });
   });
 
   it("sends a retried new template under the same id, so a lost reply cannot store it twice", async () => {
@@ -266,7 +388,7 @@ describe("the template editor in the panel", () => {
     expect(second).toEqual(first);
   });
 
-  it("keeps unsaved edits while another template is shown, and across Back", async () => {
+  it("keeps unsaved edits while another template is shown, and drops them with the panel", async () => {
     const ports = fakePorts(storeWithItem("Текст"), stored(MINE));
     await openEditor(ports);
     await settle();
@@ -281,8 +403,8 @@ describe("the template editor in the panel", () => {
     expect(bodyField().value).toBe("Черновик\n{prompt}");
 
     button("Назад").click();
-    button("Править шаблоны").click();
-    expect(bodyField().value).toBe("Черновик\n{prompt}");
+    button("Шаблон").click();
+    expect(bodyField().value).not.toBe("Черновик\n{prompt}");
   });
 
   it("copies a template under a new name for editing", async () => {

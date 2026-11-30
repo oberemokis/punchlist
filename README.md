@@ -57,10 +57,10 @@ To publish a release, tag a commit of `main` with a dotted number and push the t
 1. Open the page you review and click the Punchlist icon (userscript: the manager's menu entry, or Alt+P). On a page without comments, picking starts right away; otherwise press "Select" in the bottom bar (or Alt+P).
 2. Click an element, or hold Shift and click several, then release Shift (or press "Done"). Write what to change and save. "Cancel" or Esc leaves picking.
 3. Saved comments stay on the page as numbered markers, each in its own color; click a marker to edit its comment. A deleted comment can be restored for a few seconds.
-4. "List" shows all comments of the page. "Copy all" (or "Copy selected" for the checked ones) puts the prompt on the clipboard at once; "Open prompt" shows it first, with a template and a task text to choose.
+4. "List" shows all comments of the page. "Copy" puts the prompt of all comments (or of the checked ones) on the clipboard at once, made with the template you chose.
 5. Paste the prompt into Claude Code. The form also previews and copies the prompt of the comment you are writing.
 
-Prompt templates are edited in the panel ("Open prompt", then "Edit templates"), or on the extension's options page (right-click the icon, "Options").
+Prompt templates are written in the panel: "Template" in the bottom bar opens the editor, where "Use" picks the template that "Copy" applies. The extension also has an options page with the same editor (right-click the icon, "Options").
 
 ## Development
 

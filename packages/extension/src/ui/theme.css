@@ -78,10 +78,12 @@ button:where(:not(.primary)):hover:enabled {
 }
 /* Every text button is filled from the start, so it reads as a button before the pointer
    reaches it. Icons, the card of a list row and the badges draw themselves. */
-button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)) {
+button:where(:not(.primary, .danger, .close, .remove, .item, .copy-icon, .marker-badge)) {
   background-color: #f0eee6;
 }
-button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)):hover:enabled {
+button:where(
+    :not(.primary, .danger, .close, .remove, .item, .copy-icon, .marker-badge)
+  ):hover:enabled {
   background-color: #e8e6dc;
 }
 button:disabled {
@@ -96,7 +98,11 @@ button.primary:hover:enabled {
   background-color: #a14a28;
 }
 button.danger {
-  color: #b42318;
+  background-color: #b42318;
+  color: #ffffff;
+}
+button.danger:hover:enabled {
+  background-color: #9a1d14;
 }
 button.close,
 button.remove {
@@ -237,11 +243,13 @@ label.checkbox-label {
     background-color: #33332f;
   }
 
-  button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)) {
+  button:where(:not(.primary, .danger, .close, .remove, .item, .copy-icon, .marker-badge)) {
     background-color: #33332f;
   }
 
-  button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)):hover:enabled {
+  button:where(
+      :not(.primary, .danger, .close, .remove, .item, .copy-icon, .marker-badge)
+    ):hover:enabled {
     background-color: #3e3e38;
   }
 
@@ -254,9 +262,17 @@ label.checkbox-label {
     background-color: #e08a6d;
   }
 
-  button.danger,
   .notice {
     color: #fba7a0;
+  }
+
+  button.danger {
+    background-color: #c4362a;
+    color: #ffffff;
+  }
+
+  button.danger:hover:enabled {
+    background-color: #d4493c;
   }
 
   button.close,

@@ -10,6 +10,7 @@ export interface BarActions {
   pickCommand(): void;
   finishPicking(): void;
   openList(): void;
+  openTemplates(): void;
   undoDelete(): void;
   turnOff(): void;
 }
@@ -64,6 +65,8 @@ export function createBarView(build: Build, actions: BarActions): BarView {
   });
   done.className = "primary";
   const list = button(build, "Список", actions.openList);
+  const templates = button(build, "Шаблон", actions.openTemplates);
+  templates.title = "Составить шаблон промпта";
   const undo = button(build, "Вернуть", () => {
     pick.focus();
     actions.undoDelete();
@@ -82,7 +85,7 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     className: "bar",
     attributes: { role: "toolbar", "aria-label": "Punchlist" },
     children: [
-      build("div", { className: "bar-actions", children: [undo, pick, done, list] }),
+      build("div", { className: "bar-actions", children: [undo, pick, done, list, templates] }),
       close,
       hint,
     ],
@@ -99,19 +102,24 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     pick.disabled = next.stale && !next.picking;
     done.textContent = `Готово · ${next.pickedCount}`;
     const doneHidden = !next.picking || next.pickedCount === 0;
-    const listHidden = next.picking || !next.listAvailable;
+    const listHidden = next.picking;
+    const listDisabled = !next.listAvailable;
     const undoHidden = next.picking || !next.undoAvailable;
     // Buttons go away on their own (Restore expires, the last comment vanishes in another tab,
     // picking is cancelled with Escape);
     // focus must not fall out of the bar with them.
     const losesFocus =
       (doneHidden && hasFocus(done)) ||
-      (listHidden && hasFocus(list)) ||
+      ((listHidden || listDisabled) && hasFocus(list)) ||
+      (next.picking && hasFocus(templates)) ||
       (undoHidden && hasFocus(undo));
     if (losesFocus) (pick.disabled ? close : pick).focus();
 
-    // Without comments there is nothing to list, so the button is not shown at all.
+    // Without comments there is nothing to list: the button stays, disabled, and says why.
     list.hidden = listHidden;
+    list.disabled = listDisabled;
+    list.title = listDisabled ? "Пока нет комментариев" : "";
+    templates.hidden = next.picking;
     done.hidden = doneHidden;
     undo.hidden = undoHidden;
     undo.disabled = next.stale;

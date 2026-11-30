@@ -46,15 +46,31 @@ export interface PromptModel {
   readonly text: string;
   readonly templates: readonly PromptTemplate[];
   readonly templatesFailed: boolean;
+  // The template copying used, so a refused copy shows the text it would have put on the clipboard.
+  readonly chosenId: string;
 }
 
-export interface DraftPromptModel extends Omit<PromptModel, "kind"> {
+export interface DraftPromptModel extends Omit<PromptModel, "kind" | "chosenId"> {
   readonly kind: "draft-prompt";
   readonly task: string;
   readonly context: string;
 }
 
-export type PanelModel = { readonly kind: "closed" } | FormModel | ListModel | PromptModel;
+// The editor of the prompt templates, opened from the toolbar's "Template" button.
+export interface TemplatesModel {
+  readonly kind: "templates";
+  readonly templates: readonly PromptTemplate[];
+  readonly templatesFailed: boolean;
+  // The template whose text copying uses; "" is the standard one.
+  readonly chosenId: string;
+}
+
+export type PanelModel =
+  | { readonly kind: "closed" }
+  | FormModel
+  | ListModel
+  | PromptModel
+  | TemplatesModel;
 
 export interface FormActions {
   input(comment: string): void;
@@ -72,9 +88,8 @@ export interface ListActions {
   // Outlines the elements of an item while its row is pointed at; null clears it.
   spotlightItem(id: string | null): void;
   undoDelete(): void;
-  // Copies the standard prompt of the given items, or of every item, without opening it.
+  // Copies the prompt of the given items, or of every item, with the chosen template.
   copyPrompt(ids?: readonly string[]): Promise<boolean>;
-  openPrompt(ids?: readonly string[]): void;
   close(): void;
 }
 
@@ -95,6 +110,8 @@ export interface TemplateActions {
   // it was not saved (changed elsewhere in the meantime, over the limit, not writable).
   saveTemplate(draft: TemplateDraft, original: PromptTemplate | undefined): Promise<string | null>;
   deleteTemplate(template: PromptTemplate): Promise<boolean>;
+  // Makes copying use this template ("" for the standard one) until Punchlist is turned off.
+  chooseTemplate(id: string): void;
 }
 
 export interface PanelActions extends FormActions, ListActions, PromptActions, TemplateActions {

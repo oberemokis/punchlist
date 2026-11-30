@@ -12,13 +12,9 @@ function firstLine(comment: string): string {
   return first;
 }
 
+const COPY = "Скопировать";
 const COPIED = "Скопировано ✓";
 const COPIED_MS = 2000;
-
-function copyLabel(selectedCount: number, rowCount: number): string {
-  if (selectedCount > 0) return `Скопировать выбранные · ${selectedCount}`;
-  return rowCount === 0 ? "Скопировать все" : `Скопировать все · ${rowCount}`;
-}
 
 interface ItemRow {
   readonly element: HTMLElement;
@@ -85,7 +81,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     copied = false;
   }
 
-  // Copies the standard prompt at once; the prompt view stays one click away for a template.
+  // Copies the prompt at once, with the template chosen in the template editor.
   const copy = build("button", {
     className: "primary",
     attributes: { type: "button" },
@@ -95,11 +91,6 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
         if (done && copiedScope === scope && copy.isConnected) showCopied(true);
       });
     },
-  });
-  const prompt = build("button", {
-    text: "Открыть промпт",
-    attributes: { type: "button" },
-    onClick: () => actions.openPrompt(chosen()),
   });
   const close = build("button", {
     text: "Закрыть",
@@ -125,7 +116,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     for (const [id, { check }] of rows) check.checked = selected.has(id);
     selectAll.checked = rows.size > 0 && selected.size === rows.size;
     selectAll.indeterminate = selected.size > 0 && selected.size < rows.size;
-    copy.textContent = copied ? COPIED : copyLabel(selected.size, rows.size);
+    copy.textContent = copied ? COPIED : COPY;
     selection.textContent = selected.size === 0 ? "" : `Выбрано: ${selected.size} из ${rows.size}`;
   }
 
@@ -177,7 +168,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       items,
       build("div", {
         className: "panel-footer",
-        children: [close, build("div", { className: "actions", children: [prompt, copy] })],
+        children: [close, build("div", { className: "actions", children: [copy] })],
       }),
     ],
   });
@@ -214,7 +205,6 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     empty.hidden = hasItems || model.readFailed;
     controls.hidden = !hasItems;
     items.hidden = !hasItems;
-    prompt.disabled = !hasItems;
     copy.disabled = !hasItems;
     showSelection();
     // Restore expires on its own; focus must not fall out of the dialog with it.

@@ -60,7 +60,6 @@ describe("the color of a comment", () => {
         spotlightItem: noop,
         undoDelete: noop,
         copyPrompt: async () => true,
-        openPrompt: noop,
         close: noop,
       },
       new Set(),

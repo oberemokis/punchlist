@@ -18,7 +18,7 @@ export interface FormBody {
 
 const ERRORS: Readonly<Record<Exclude<Notice, "none">, string>> = {
   limit: `Больше ${PICK_LIMIT} элементов в одном комментарии выбрать нельзя.`,
-  unsaved: "Есть несохранённые изменения. Сохраните их или отмените.",
+  unsaved: "Есть несохранённые изменения. Сохраните их или нажмите «Назад».",
   "save-failed": "Не удалось сохранить. Попробуйте ещё раз.",
 };
 
@@ -108,7 +108,7 @@ export function buildForm({
     onClick: () => actions.addElements(),
   });
   const discard = build("button", {
-    text: model.stored ? "Отменить изменения" : "Отменить",
+    text: "Назад",
     attributes: { type: "button" },
     onClick: () => actions.discard(),
   });
@@ -153,7 +153,7 @@ export function buildForm({
       prompt.root,
       build("div", {
         className: "panel-footer",
-        children: [remove, build("div", { className: "actions", children: [discard, save] })],
+        children: [discard, build("div", { className: "actions", children: [remove, save] })],
       }),
     ],
   });

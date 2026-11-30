@@ -27,7 +27,7 @@ describe("the overlay", () => {
     expect(document.querySelectorAll(HOST_SELECTOR)).toHaveLength(1);
     expect(document.querySelector(HOST_SELECTOR)?.hasAttribute("data-punchlist")).toBe(true);
     expect(document.querySelector(HOST_SELECTOR)?.shadowRoot).toBeNull();
-    expect(button("Список").hidden).toBe(true);
+    expect(button("Список").disabled).toBe(true);
 
     shown.command("toggle");
     expect(document.querySelector(HOST_SELECTOR)).toBeNull();

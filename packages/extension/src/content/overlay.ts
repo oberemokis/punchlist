@@ -3,6 +3,8 @@ import {
   isBlankText,
   INITIAL_OVERLAY_STATE,
   parseStoredTemplates,
+  renderPrompt,
+  renderPromptTemplate,
   transition,
   type ContentCommandType,
   type Item,
@@ -58,14 +60,26 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   let readFailed = false;
   // Turned on from the toolbar icon: start picking at once if the page has no items yet.
   let pickWhenEmpty = false;
+  // The template copying uses ("" is the standard one), chosen in the template editor; it lasts
+  // while Punchlist is on.
+  let chosenTemplateId = "";
+  // What the prompt panel shows: the template editor, or the text to copy by hand after the
+  // browser refused the clipboard.
+  let promptView: "templates" | "text" = "templates";
   let disposed = false;
   const bar = createBarCommands({
     ports,
     actionableItems: () =>
       refreshPage() || state.mode !== "idle" || !ports.alive() ? null : pageItems(),
+    promptOf: (items) => {
+      const chosen = templates.find(({ id }) => id === chosenTemplateId);
+      const prompt = renderPrompt(items);
+      return chosen === undefined ? prompt : renderPromptTemplate(chosen, { prompt, task: "" });
+    },
     onCopyRefused: (ids) => {
       if (state.mode !== "idle") return;
       promptIds = ids === undefined ? null : new Set(ids);
+      promptView = "text";
       dispatch({ type: "panel:open", panel: "prompt" });
       if (state.mode === "idle" && state.panel === "prompt") ui?.panel.revealPromptSource();
     },
@@ -94,6 +108,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       const parsed = parseStoredTemplates(value);
       templates = parsed.ok ? parsed.value.templates : [];
       templatesFailed = !parsed.ok;
+      // A template deleted elsewhere cannot stay chosen; an unreadable list is not a deletion.
+      if (parsed.ok && !templates.some(({ id }) => id === chosenTemplateId)) chosenTemplateId = "";
       if (!refreshPage()) render();
     },
     onTemplatesFailed: () => {
@@ -191,9 +207,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     return state.mode === "idle" && state.panel === "prompt";
   }
 
-  function openPrompt(ids?: readonly string[]): void {
-    if (refreshPage() || state.mode !== "idle" || state.panel !== "list") return;
-    promptIds = ids === undefined ? null : new Set(ids);
+  function openTemplates(): void {
+    if (refreshPage() || state.mode !== "idle") return;
+    promptView = "templates";
     dispatch({ type: "panel:open", panel: "prompt" });
   }
 
@@ -206,6 +222,11 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     spotlightTarget: (target) => spotlight(target === null ? [] : targets.liveElements([target])),
     spotlightItem,
     openList: () => dispatch({ type: "panel:open", panel: "list" }),
+    openTemplates,
+    chooseTemplate: (id) => {
+      chosenTemplateId = id;
+      render();
+    },
     turnOff,
     input: (comment) => dispatch({ type: "form:input", comment }),
     save: () => dispatch({ type: "form:save", requestId: ports.newId() }),
@@ -214,7 +235,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     addElements: () => dispatch({ type: "pick:command" }),
     removeElement: (target) => dispatch({ type: "form:remove", target }),
     openItem,
-    openPrompt,
     close: () => dispatch({ type: "panel:close" }),
     canCopy,
     copy: (text) => (canCopy() ? ports.copy(text) : Promise.resolve(false)),
@@ -243,6 +263,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
         promptIds,
         templates,
         templatesFailed,
+        promptView,
+        chosenTemplateId,
         rowOf: rows.rowOf,
         recordOf: (target) => targets.get(target)?.record,
         pageMoved: selectionPage !== null && selectionPage.route !== shownPage.route,
@@ -275,8 +297,10 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     bar.reset();
     session.refreshMarkers();
     if (state.mode === "picking") dispatch({ type: "pick:cancel" });
-    else if (state.mode === "idle" && state.panel === "prompt") dispatch({ type: "panel:close" });
-    else render();
+    // The templates belong to no page, so a long text being typed survives the route change.
+    else if (state.mode === "idle" && state.panel === "prompt" && promptView === "text") {
+      dispatch({ type: "panel:close" });
+    } else render();
     return true;
   }
 
@@ -323,6 +347,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     stored = emptyItems();
     templates = [];
     templatesFailed = false;
+    chosenTemplateId = "";
+    promptView = "templates";
     deleteFailed = false;
     readFailed = false;
     pickWhenEmpty = false;

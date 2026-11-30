@@ -5,7 +5,9 @@ import type { TemplateActions } from "./panel-model.ts";
 
 // What the template editor asks of the overlay: a save or a delete, carried out by whoever writes
 // the templates around the overlay (the background, or the userscript's own writer).
-export function createTemplateCommands(ports: OverlayPorts): TemplateActions {
+export function createTemplateCommands(
+  ports: OverlayPorts,
+): Omit<TemplateActions, "chooseTemplate"> {
   // The id given to a new template whose save did not get a confirmed answer. A retry of the same
   // text reuses it, so a reply lost after a successful write cannot store the template twice.
   let attempt: { readonly id: string; readonly name: string; readonly body: string } | null = null;

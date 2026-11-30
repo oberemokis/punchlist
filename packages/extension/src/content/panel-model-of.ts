@@ -15,6 +15,9 @@ export interface PanelSource {
   readonly promptIds: ReadonlySet<string> | null;
   readonly templates: readonly PromptTemplate[];
   readonly templatesFailed: boolean;
+  // What the prompt panel shows: the template editor, or the text of the prompt to copy by hand.
+  readonly promptView: "templates" | "text";
+  readonly chosenTemplateId: string;
   readonly rowOf: (target: number) => PickedRow;
   readonly recordOf: (target: number) => ElementRecord | undefined;
   readonly pageMoved: boolean;
@@ -53,6 +56,8 @@ export function panelModelOf({
   promptIds,
   templates,
   templatesFailed,
+  promptView,
+  chosenTemplateId,
   rowOf,
   recordOf,
   pageMoved,
@@ -113,6 +118,9 @@ export function panelModelOf({
             restoreFailed,
           };
         case "prompt":
+          if (promptView === "templates") {
+            return { kind: "templates", templates, templatesFailed, chosenId: chosenTemplateId };
+          }
           return {
             kind: "prompt",
             text: renderPrompt(
@@ -120,6 +128,7 @@ export function panelModelOf({
             ),
             templates,
             templatesFailed,
+            chosenId: chosenTemplateId,
           };
       }
   }

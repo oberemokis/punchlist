@@ -202,13 +202,17 @@ it("returns to the written draft when Shift-click removes its last target", () =
 
 it("copies checked comments in history order with the selected template and the task text", async () => {
   const copied: string[] = [];
+  let calls = 0;
   start({
     ...fakePorts(storedHistory()),
     loadTemplates: async () => ({
       version: 1,
       templates: [{ id: "review", name: "Review", body: "Task: {task}\n\n{prompt}\n\nEnd" }],
     }),
+    // Every other copy is refused, which is what opens the prompt view.
     copy: async (text) => {
+      calls += 1;
+      if (calls % 2 === 1) return false;
       copied.push(text);
       return true;
     },
@@ -217,7 +221,8 @@ it("copies checked comments in history order with the selected template and the 
   button("Список").click();
   control("input", '[aria-label="Выбрать комментарий 3. Third change"]').click();
   control("input", '[aria-label="Выбрать комментарий 1. First change"]').click();
-  button("Открыть промпт").click();
+  button("Скопировать").click();
+  await settle();
 
   const template = control("select", "select");
   template.value = "review";
@@ -244,13 +249,14 @@ it("copies checked comments in history order with the selected template and the 
   shiftClick(target);
   button("Отмена").click();
   expect(field().value).toBe("Second change");
-  button("Отменить изменения").click();
+  button("Назад").click();
 
   expect(control("input", '[aria-label="Выбрать комментарий 1. First change"]').checked).toBe(true);
   expect(control("input", '[aria-label="Выбрать комментарий 3. Third change"]').checked).toBe(true);
   control("input", ".history-controls input").click();
   control("input", ".history-controls input").click();
-  button("Открыть промпт").click();
+  button("Скопировать").click();
+  await settle();
   expect(control("select", "select").value).toBe("review");
   expect(control("textarea", ".prompt-task").value).toBe("Check mobile");
   expect(control("textarea", ".prompt").value).toContain("**Что сделать:** Second change");

@@ -8,8 +8,10 @@ import {
   fakePorts,
   field,
   pageButton,
+  openPromptText,
   panel,
   pickAndWrite,
+  refusingOnce,
   promptCopy,
   savedItem,
   settle,
@@ -75,35 +77,32 @@ describe("the overlay when the page or the extension changes under it", () => {
   it("closes a prompt when an SPA route changes and the old copy button does nothing", async () => {
     navigate("/orders?order=1");
     let clipboard = "";
-    const ports = {
+    const ports = refusingOnce({
       ...fakePorts(storeWithItem("Текст", [{ ...STORED_RECORD, url: document.URL }])),
       copy: async (text: string) => {
         clipboard = text;
         return true;
       },
-    };
+    });
     start(ports).command("activate");
     await settle();
-    button("Список").click();
-    button("Открыть промпт").click();
+    await openPromptText();
     const copy = promptCopy();
 
     navigate("/orders?order=2");
     copy.click();
     expect(panel().open).toBe(false);
     expect(clipboard).toBe("");
-
-    expect(button("Список").hidden).toBe(true);
+    expect(button("Список").disabled).toBe(true);
   });
 
   it("cancels manual copying from a prompt after the address changes", async () => {
     navigate("/orders?order=1");
-    start(fakePorts(storeWithItem("Текст", [{ ...STORED_RECORD, url: document.URL }]))).command(
-      "activate",
-    );
+    start(
+      refusingOnce(fakePorts(storeWithItem("Текст", [{ ...STORED_RECORD, url: document.URL }]))),
+    ).command("activate");
     await settle();
-    button("Список").click();
-    button("Открыть промпт").click();
+    await openPromptText();
     const prompt = shadow().querySelector("textarea.prompt");
     if (prompt === null) throw new Error("No prompt");
 
@@ -148,7 +147,7 @@ describe("the overlay when the page or the extension changes under it", () => {
     start(ports).command("activate");
     await settle();
     expect(shadow().textContent).not.toContain("Первый заказ");
-    expect(button("Список").hidden).toBe(true);
+    expect(button("Список").disabled).toBe(true);
   });
 
   it.each([

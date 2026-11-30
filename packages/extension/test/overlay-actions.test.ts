@@ -9,8 +9,10 @@ import {
   type FakePorts,
   field,
   pageButton,
+  openPromptText,
   panel,
   pickAndWrite,
+  refusingOnce,
   promptCopy,
   savedItem,
   settle,
@@ -153,17 +155,16 @@ describe("a stored item in the panel", () => {
 describe("the prompt view", () => {
   it("copies the prompt text it shows", async () => {
     const copied: string[] = [];
-    const ports = {
+    const ports = refusingOnce({
       ...fakePorts(storeWithItem("Текст")),
       copy: async (text: string) => {
         copied.push(text);
         return true;
       },
-    };
+    });
     start(ports).command("activate");
     await settle();
-    button("Список").click();
-    button("Открыть промпт").click();
+    await openPromptText();
     promptCopy().click();
     await settle();
 
@@ -178,10 +179,7 @@ describe("the prompt view", () => {
     const ports = { ...fakePorts(storeWithItem("Текст")), copy: async () => false };
     start(ports).command("activate");
     await settle();
-    button("Список").click();
-    button("Открыть промпт").click();
-    promptCopy().click();
-    await settle();
+    await openPromptText();
 
     const prompt = promptField();
     expect([prompt.selectionStart, prompt.selectionEnd]).toEqual([0, prompt.value.length]);
@@ -206,7 +204,7 @@ describe("the form of a new item", () => {
   it("closes on Discard and sends nothing", () => {
     const ports = fakePorts();
     pickAndWrite(start(ports), pageButton(), "Текст");
-    button("Отменить").click();
+    button("Назад").click();
 
     expect(panel().open).toBe(false);
     expect(ports.sent).toEqual([]);

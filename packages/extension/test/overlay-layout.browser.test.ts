@@ -25,6 +25,7 @@ const BAR_ACTIONS: BarActions = {
   pickCommand: noop,
   finishPicking: noop,
   openList: noop,
+  openTemplates: noop,
   undoDelete: noop,
   turnOff: noop,
 };
@@ -40,8 +41,8 @@ const PANEL_ACTIONS: PanelActions = {
   openItem: noop,
   spotlightItem: noop,
   undoDelete: noop,
-  openPrompt: noop,
   copyPrompt: async () => true,
+  chooseTemplate: noop,
   saveTemplate: async () => null,
   deleteTemplate: async () => false,
   close: noop,
@@ -275,6 +276,7 @@ describe("overlay layout in a real engine", () => {
     const lines = Array.from({ length: 200 }, (_, index) => `- Строка ${index}`);
     panel.show({
       kind: "prompt",
+      chosenId: "",
       text: `# Заголовок\n\n${lines.join("\n")}`,
       templates: [],
       templatesFailed: false,
@@ -399,6 +401,7 @@ describe("overlay layout in a real engine", () => {
     shadow.append(panel.root);
     panel.show({
       kind: "prompt",
+      chosenId: "",
       text: formOf(1, 400).prompt.text,
       templates: [],
       templatesFailed: false,
@@ -423,16 +426,11 @@ describe("overlay layout in a real engine", () => {
     const panel = createPanelView(builder(document), PANEL_ACTIONS);
     shadow.append(panel.root);
     panel.show({
-      kind: "prompt",
-      text: "# Заголовок",
+      kind: "templates",
       templates: [{ id: "t", name: "Мой шаблон", body: "{task}\n{prompt}" }],
       templatesFailed: false,
+      chosenId: "",
     });
-    const edit = [...panel.root.querySelectorAll("button")].find(
-      (candidate) => candidate.textContent === "Править шаблоны",
-    );
-    if (edit === undefined) throw new Error("The prompt view has no editor button");
-    await userEvent.click(edit);
     await nextFrame();
 
     const editor = panel.root.querySelector<HTMLElement>(".template-editor");

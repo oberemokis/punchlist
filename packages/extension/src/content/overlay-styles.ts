@@ -302,9 +302,9 @@ button.item:focus-visible { outline-offset: -2px; }
 .item-detail { font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #696861; }
 .item-detail:empty { display: none; }
 .item-detail.missing { color: #b42318; }
-/* The template editor, which takes the prompt view's place. */
-.template-row { display: flex; align-items: flex-end; gap: 8px; }
-.template-row > label { flex: 1 1 0; min-width: 0; }
+/* The template editor. */
+.template-use { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -8px; }
+.template-use > p { margin: 0; min-width: 0; }
 .marker-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -8px; }
 .marker-actions button { min-height: 28px; font-size: 12px; color: #696861; }
 textarea.template-body { font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }

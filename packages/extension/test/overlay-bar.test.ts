@@ -76,6 +76,7 @@ describe("the bar while picking", () => {
       pickCommand: () => undefined,
       finishPicking: () => undefined,
       openList: () => undefined,
+      openTemplates: () => undefined,
       undoDelete: () => undefined,
       turnOff: () => undefined,
     });
@@ -111,6 +112,7 @@ describe("the bar while picking", () => {
       pickCommand: () => undefined,
       finishPicking: () => undefined,
       openList: () => undefined,
+      openTemplates: () => undefined,
       undoDelete: () => undefined,
       turnOff: () => undefined,
     });
@@ -148,11 +150,13 @@ describe("the bar while picking", () => {
     expect(panel().open).toBe(false);
   });
 
-  it("shows no list button while the page has no items", async () => {
+  it("disables the list button, and says why, while the page has no items", async () => {
     start(fakePorts()).command("activate");
     await settle();
 
-    expect(button("Список").hidden).toBe(true);
+    expect(button("Список").hidden).toBe(false);
+    expect(button("Список").disabled).toBe(true);
+    expect(button("Список").title).toBe("Пока нет комментариев");
     expect(buttonTexts()).not.toContain("Скопировать промпт");
   });
 
@@ -165,7 +169,7 @@ describe("the bar while picking", () => {
     ports.change({ version: ITEMS_VERSION, items: {} });
     await settle();
 
-    expect(button("Список").hidden).toBe(true);
+    expect(button("Список").disabled).toBe(true);
     expect(shadow().activeElement).toBe(button("Выбрать"));
   });
 });
@@ -206,25 +210,24 @@ describe("copying from the list", () => {
           finish = resolve;
         }),
     );
-    button("Скопировать все · 2").click();
+    button("Скопировать").click();
     checkSecond();
     finish(true);
     await settle();
 
-    expect(buttonTexts()).toContain("Скопировать выбранные · 1");
     expect(buttonTexts()).not.toContain("Скопировано ✓");
   });
 
   it("drops the confirmation when an item goes away in another tab", async () => {
     const ports = await openList(async () => true);
-    button("Скопировать все · 2").click();
+    button("Скопировать").click();
     await settle();
     expect(buttonTexts()).toContain("Скопировано ✓");
 
     ports.change(storeWithItems(["Первое"]));
     await settle();
 
-    expect(buttonTexts()).toContain("Скопировать все · 1");
+    expect(buttonTexts()).toContain("Скопировать");
     expect(buttonTexts()).not.toContain("Скопировано ✓");
   });
 
@@ -234,7 +237,7 @@ describe("copying from the list", () => {
       copied.push(text);
       return true;
     });
-    button("Скопировать все · 2").click();
+    button("Скопировать").click();
     await settle();
 
     expect(copied).toHaveLength(1);
@@ -245,7 +248,7 @@ describe("copying from the list", () => {
     shadow()
       .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
       ?.click();
-    expect(buttonTexts()).toContain("Скопировать выбранные · 1");
+    expect(buttonTexts()).not.toContain("Скопировано ✓");
   });
 
   it("copies only the checked items", async () => {
@@ -257,7 +260,7 @@ describe("copying from the list", () => {
     shadow()
       .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
       ?.click();
-    button("Скопировать выбранные · 1").click();
+    button("Скопировать").click();
     await settle();
 
     expect(copied[0]).toContain("**Что сделать:** Второе");
@@ -269,7 +272,7 @@ describe("copying from the list", () => {
     shadow()
       .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
       ?.click();
-    button("Скопировать выбранные · 1").click();
+    button("Скопировать").click();
     await settle();
 
     const prompt = shadow().querySelector("textarea.prompt");
@@ -465,11 +468,15 @@ describe("form notices", () => {
     expect(alert?.textContent).not.toBe("");
   });
 
-  it("names the discard action by whether the item is new", () => {
+  it("puts Back on the left and Delete next to Save, red, only for a saved item", async () => {
     pickAndWrite(start(fakePorts()), pageButton(), "Текст");
 
-    expect(buttonTexts()).toContain("Отменить");
-    expect(buttonTexts()).not.toContain("Отменить изменения");
+    expect(buttonTexts()).toContain("Назад");
+    expect(button("Удалить").hidden).toBe(true);
+    const footer = shadow().querySelector(".panel-footer");
+    expect([...(footer?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(
+      ["Назад", "Удалить", "Сохранить"],
+    );
   });
 });
 

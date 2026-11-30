@@ -1,10 +1,10 @@
-import { renderPrompt, type Item } from "@punchlist/core";
+import type { Item } from "@punchlist/core";
 
 import type { OverlayPorts } from "./overlay-ports.ts";
 import { createUndoDelete } from "./undo-delete.ts";
 
 // Commands next to the state machine: copying the prompt of the items on the page with the
-// standard template in one click from the list, and restoring an item that was just
+// chosen template in one click from the list, and restoring an item that was just
 // deleted (P-ACT-5, P-PROMPT-1).
 export interface BarCommands {
   // Every item of the page, or only the given ones.
@@ -23,6 +23,8 @@ export interface BarCommandSetup {
   readonly actionableItems: () => readonly Item[] | null;
   // The browser refused the clipboard: show the prompt of the same items to copy it by hand.
   readonly onCopyRefused: (ids?: readonly string[]) => void;
+  // The prompt of the given items, made with the chosen template.
+  readonly promptOf: (items: readonly Item[]) => string;
   readonly render: () => void;
 }
 
@@ -30,6 +32,7 @@ export function createBarCommands({
   ports,
   actionableItems,
   onCopyRefused,
+  promptOf,
   render,
 }: BarCommandSetup): BarCommands {
   const undo = createUndoDelete(render);
@@ -45,7 +48,7 @@ export function createBarCommands({
       ids === undefined ? actionable : actionable.filter((item) => ids.includes(item.id));
     if (items.length === 0) return false;
 
-    const copied = await ports.copy(renderPrompt(items));
+    const copied = await ports.copy(promptOf(items));
     if (!copied && actionableItems() !== null) onCopyRefused(ids);
     return copied;
   }

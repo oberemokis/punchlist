@@ -61,6 +61,27 @@ export function fakePorts(initial: unknown = undefined, templates: unknown = und
   };
 }
 
+// The same ports, but the clipboard refuses the first copy and takes the later ones: the way to
+// the prompt text view, which the overlay shows only when copying from the list was refused.
+export function refusingOnce<Ports extends OverlayPorts>(ports: Ports): Ports {
+  let refused = false;
+  return {
+    ...ports,
+    copy: async (text: string) => {
+      if (refused) return ports.copy(text);
+      refused = true;
+      return false;
+    },
+  };
+}
+
+// Opens the list and copies from it, which the refusing ports turn into the prompt text view.
+export async function openPromptText(): Promise<void> {
+  button("Список").click();
+  button("Скопировать").click();
+  await settle();
+}
+
 export const STORED_RECORD: ElementRecord = {
   url: document.URL,
   pageTitle: "",

@@ -17,7 +17,7 @@ import type { TemplateActions } from "./panel-model.ts";
 // through: it refuses an edit made against a version that has changed since.
 export interface TemplateEditor {
   readonly root: HTMLElement;
-  update(templates: readonly PromptTemplate[]): void;
+  update(templates: readonly PromptTemplate[], chosenId: string): void;
   focus(): void;
 }
 
@@ -25,6 +25,8 @@ interface EditorSetup {
   readonly build: Build;
   readonly templates: readonly PromptTemplate[];
   readonly actions: TemplateActions;
+  // The template copying uses; "" is the standard one.
+  readonly chosenId: string;
   readonly back: () => void;
 }
 
@@ -56,12 +58,14 @@ export function buildTemplateEditor({
   build,
   templates,
   actions,
+  chosenId: initialChosenId,
   back,
 }: EditorSetup): TemplateEditor {
   let entries = templates;
   let signature = JSON.stringify(templates);
   let current: PromptTemplate | undefined;
   let busy = false;
+  let chosenId = initialChosenId;
   // A destructive button asks twice: the first press arms it, the second does it. The panel
   // cannot rely on window.confirm, which a page may silence or replace.
   let armed: "remove" | "duplicate" | null = null;
@@ -105,6 +109,17 @@ export function buildTemplateEditor({
     attributes: { type: "button" },
     onClick: () => void submit(),
   });
+  const use = build("button", {
+    attributes: { type: "button" },
+    onClick: () => {
+      if (current === undefined) return;
+
+      chosenId = chosenId === current.id ? "" : current.id;
+      actions.chooseTemplate(chosenId);
+      showUsage();
+    },
+  });
+  const usage = build("p", { className: "muted", attributes: { role: "status" } });
   const markers = ["{prompt}", "{task}"].map((marker) =>
     build("button", {
       text: `Вставить ${marker}`,
@@ -115,7 +130,7 @@ export function buildTemplateEditor({
       },
     }),
   );
-  const locking = [select, name, body, remove, duplicate, save, ...markers];
+  const locking = [select, name, body, remove, duplicate, use, save, ...markers];
 
   function option(label: string, id: string): HTMLOptionElement {
     return build("option", { text: label, attributes: { value: id } });
@@ -123,6 +138,18 @@ export function buildTemplateEditor({
 
   function showSample(): void {
     sample.textContent = previewOf(body.value);
+  }
+
+  // Says which template copying uses, and offers to switch the shown one on or off.
+  function showUsage(): void {
+    const chosen = entries.find(({ id }) => id === chosenId);
+    usage.textContent =
+      chosen === undefined
+        ? "При копировании используется стандартный шаблон."
+        : `При копировании используется шаблон «${chosen.name}».`;
+    use.hidden = current === undefined;
+    use.textContent =
+      current !== undefined && current.id === chosenId ? "Не использовать" : "Использовать";
   }
 
   function setLocked(locked: boolean): void {
@@ -167,6 +194,7 @@ export function buildTemplateEditor({
     body.value = draft?.body ?? current?.body ?? DEFAULT_BODY;
     remove.hidden = current === undefined;
     duplicate.hidden = current === undefined;
+    showUsage();
     showSample();
   }
 
@@ -243,6 +271,10 @@ export function buildTemplateEditor({
       }
       drafts.delete(template.id);
       entries = entries.filter(({ id }) => id !== template.id);
+      if (chosenId === template.id) {
+        chosenId = "";
+        actions.chooseTemplate("");
+      }
       display("");
       status.textContent = "Шаблон удалён.";
     } finally {
@@ -290,6 +322,7 @@ export function buildTemplateEditor({
     children: [
       build("header", { className: "panel-header", children: [build("h2", { text: "Шаблоны" })] }),
       field("Шаблон", build("span", { className: "select", children: [select] })),
+      build("div", { className: "template-use", children: [usage, use] }),
       field("Название", name),
       field("Текст шаблона", body),
       build("div", {
@@ -311,9 +344,13 @@ export function buildTemplateEditor({
 
   display("");
 
-  function update(next: readonly PromptTemplate[]): void {
+  function update(next: readonly PromptTemplate[], nextChosenId: string): void {
+    chosenId = nextChosenId;
     const nextSignature = JSON.stringify(next);
-    if (nextSignature === signature) return;
+    if (nextSignature === signature) {
+      showUsage();
+      return;
+    }
 
     signature = nextSignature;
     entries = next;

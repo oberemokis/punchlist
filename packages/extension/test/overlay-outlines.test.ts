@@ -87,7 +87,7 @@ describe("outlines of picked elements while the form is open", () => {
     if (target === null) throw new Error("No page button");
     pickAndWrite(start(fakePorts()), target, "Текст");
     await settle();
-    click(button("Отменить"));
+    click(button("Назад"));
     await settle();
     await nextFrame();
     expect(pickedBox()).toBeNull();
