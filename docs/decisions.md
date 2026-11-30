@@ -185,6 +185,20 @@ Work happens live: `bun run dev` and `bun run dev:firefox` start the browser wit
 
 Tools are added when the first test needs them: `fast-check` with the first `core` test, Vitest browser mode with the selector (happy-dom could not parse its escaped output), `@playwright/test` and `web-ext` (`web-ext lint` for the Firefox build) with the first build that does something on a page.
 
+## D18. A userscript build as a second way to install
+
+Date: 2026-11-30.
+
+The same overlay is also built as one readable userscript file for Tampermonkey, Violentmonkey and Userscripts. It exists for people who should get Punchlist without a store account, a store review or a developer-mode unpacked folder, and who update it by the manager's own check of an address.
+
+- It is a build target of `packages/extension`, not a package: `bun run build:userscript` (Vite in library mode, one IIFE, not minified so the installer can read it). It adds no runtime dependency and no new package boundary; D16 is unchanged.
+- The overlay, the panel and `core` are shared. Only the ports differ (`src/userscript/gm-ports.ts`): items and templates live in the manager's per-script storage (`GM_getValue`, `GM_setValue`, `GM_addValueChangeListener`), the clipboard goes through `GM_setClipboard` with the page's clipboard as a fallback, and the page script itself runs the extension's writer (`applyRequest`) because there is no background. Writes of one tab go through a queue, and inside one origin they also take a Web Lock when the page has one (secure contexts only, and the wait is limited because a page can hold a lock of any name); the manager offers no lock across origins, so two tabs of different sites saving in the same instant can lose one write.
+- Page access is decided at build time, not by `activeTab`. The metadata block lists the sites from `PUNCHLIST_MATCH` (comma-separated match patterns). The build fails without it and refuses patterns that cover every site, which keeps the rule of no broad host access (docs/architecture.md, Permissions) true for this target too. `PUNCHLIST_UPDATE_URL`, if set, must be an https address; it becomes `@downloadURL` and `@updateURL`, and the manager then installs newer versions on its own. The version comes from `packages/extension/package.json` and must be raised for every release, or the manager sees nothing new.
+- What a userscript does not have: the toolbar icon, the extension commands API, the options page (so only the standard template, and no template editor), per-site permission prompts and the isolation of an extension content script from the page. Punchlist starts off on every load; it is turned on from the manager's menu or with Alt+P, which picks right away. While it is off, Alt+P is taken from the page except in text fields and inside the overlay. `@match` patterns must name sites: `*`, `<all_urls>`, `https://*/*`, `*.com` and similar are refused at build time. The manager's clipboard call cannot report failure on every manager, so a refused copy may show as done.
+- Trust: updating a userscript means downloading code from the published address. That is acceptable for a team that controls the address and not a replacement for the store builds for the public; the extension builds keep "no remote code".
+
+Costs accepted: a fourth build to keep working, a second storage adapter to keep in step with the first, and a manual pass in Tampermonkey on Chrome and Firefox before a release. Not checked yet: Safari with Userscripts and Violentmonkey.
+
 ## Open questions
 
 - Copying the prompt from the overlay when the page blocks the clipboard: a background or offscreen path per browser (D13).
@@ -197,5 +211,5 @@ Tools are added when the first test needs them: `fast-check` with the first `cor
 - iframes and shadow roots of target pages: `all_frames` injection and piercing open shadow roots, with selectors that describe the path.
 - Minimum Safari version and Safari distribution: unsigned local builds, Developer ID, TestFlight or the App Store (D12).
 - Automated end-to-end tests of the whole extension in Firefox and Safari (D12, D17); our DOM module already runs in Firefox and WebKit through Vitest browser mode.
-- Distribution inside the team: unpacked builds, unlisted store listings (Chrome Web Store, addons.mozilla.org, which signs every Firefox build), or managed policy.
+- Distribution inside the team: unpacked builds, unlisted store listings (Chrome Web Store, addons.mozilla.org, which signs every Firefox build), the userscript build (D18) or managed policy.
 - Hosting and license (D11).

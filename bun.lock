@@ -32,6 +32,7 @@
       "devDependencies": {
         "@punchlist/testing": "workspace:*",
         "typescript": "catalog:",
+        "vite": "catalog:",
         "wxt": "catalog:",
       },
     },

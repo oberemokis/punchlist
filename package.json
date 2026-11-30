@@ -30,7 +30,8 @@
     "dev:firefox": "bun run --filter @punchlist/extension dev:firefox",
     "build": "bun run --filter @punchlist/extension build",
     "build:firefox": "bun run --filter @punchlist/extension build:firefox",
-    "build:safari": "bun run --filter @punchlist/extension build:safari"
+    "build:safari": "bun run --filter @punchlist/extension build:safari",
+    "build:userscript": "bun run --filter @punchlist/extension build:userscript"
   },
   "devDependencies": {
     "@types/node": "catalog:",

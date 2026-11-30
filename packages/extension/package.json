@@ -12,7 +12,8 @@
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "postinstall": "wxt prepare",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build:userscript": "vite build -c vite.userscript.config.ts"
   },
   "dependencies": {
     "@punchlist/core": "workspace:*"
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@punchlist/testing": "workspace:*",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "wxt": "catalog:"
   }
 }
