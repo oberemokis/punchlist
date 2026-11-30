@@ -85,7 +85,7 @@ it("previews a draft in its template and copies the same text without saving", a
   template.value = "wrapper";
   template.dispatchEvent(new Event("change", { bubbles: true }));
   expect(preview.value).toMatch(/^Ревью\n/u);
-  expect(preview.value).toContain("Что сделать: Проверить мобильную версию");
+  expect(preview.value).toContain("**Что сделать:** Проверить мобильную версию");
   button("Добавить элементы").click();
   button("Отмена").click();
   expect(control("details", ".draft-preview").open).toBe(true);
@@ -215,7 +215,7 @@ it("copies checked comments in history order with the selected template and the 
   button("Список").click();
   control("input", '[aria-label="Выбрать комментарий 3. Third change"]').click();
   control("input", '[aria-label="Выбрать комментарий 1. First change"]').click();
-  button("Промпт по выбранным · 2").click();
+  button("Открыть промпт").click();
 
   const template = control("select", "select");
   template.value = "review";
@@ -248,8 +248,8 @@ it("copies checked comments in history order with the selected template and the 
   expect(control("input", '[aria-label="Выбрать комментарий 3. Third change"]').checked).toBe(true);
   control("input", ".history-controls input").click();
   control("input", ".history-controls input").click();
-  button("Промпт по всем · 3").click();
+  button("Открыть промпт").click();
   expect(control("select", "select").value).toBe("review");
   expect(control("textarea", ".prompt-task").value).toBe("Check mobile");
-  expect(control("textarea", ".prompt").value).toContain("Что сделать: Second change");
+  expect(control("textarea", ".prompt").value).toContain("**Что сделать:** Second change");
 });

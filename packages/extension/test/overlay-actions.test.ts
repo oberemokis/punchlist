@@ -162,11 +162,11 @@ describe("the prompt view", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт по всем · 1").click();
+    button("Открыть промпт").click();
     button("Скопировать").click();
     await settle();
 
-    expect(promptField().value).toContain("Что сделать: Текст");
+    expect(promptField().value).toContain("**Что сделать:** Текст");
     expect(copied).toEqual([promptField().value]);
     expect(button("Скопировано ✓").disabled).toBe(false);
     expect(panel().querySelector(".copy-status")?.textContent).toBe("");
@@ -177,7 +177,7 @@ describe("the prompt view", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт по всем · 1").click();
+    button("Открыть промпт").click();
     button("Скопировать").click();
     await settle();
 

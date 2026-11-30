@@ -3,10 +3,12 @@ import { renderPrompt, type Item } from "@punchlist/core";
 import type { OverlayPorts } from "./overlay-ports.ts";
 import { createUndoDelete } from "./undo-delete.ts";
 
-// The bar's own commands next to the state machine: copying the prompt of every item on the page
-// with the standard template, and restoring an item that was just deleted (P-ACT-5).
+// Commands next to the state machine: copying the prompt of the items on the page with the
+// standard template in one click, from the bar or the list, and restoring an item that was just
+// deleted (P-ACT-5, P-PROMPT-1).
 export interface BarCommands {
-  copyAll(): Promise<boolean>;
+  // Every item of the page, or only the given ones.
+  copyPrompt(ids?: readonly string[]): Promise<boolean>;
   undoDelete(): void;
   offerUndo(deleted: { readonly item: Item; readonly pageKey: string }): void;
   undoAvailable(): boolean;
@@ -19,8 +21,8 @@ export interface BarCommandSetup {
   readonly ports: OverlayPorts;
   // The items of the shown page, or null when the overlay cannot act right now.
   readonly actionableItems: () => readonly Item[] | null;
-  // The browser refused the clipboard: show the prompt so the user can copy it by hand.
-  readonly onCopyRefused: () => void;
+  // The browser refused the clipboard: show the prompt of the same items to copy it by hand.
+  readonly onCopyRefused: (ids?: readonly string[]) => void;
   readonly render: () => void;
 }
 
@@ -35,12 +37,16 @@ export function createBarCommands({
   // Bumped by reset, so an answer about a restore from before it is ignored.
   let generation = 0;
 
-  async function copyAll(): Promise<boolean> {
-    const items = actionableItems();
-    if (items === null || items.length === 0) return false;
+  async function copyPrompt(ids?: readonly string[]): Promise<boolean> {
+    const actionable = actionableItems();
+    if (actionable === null) return false;
+
+    const items =
+      ids === undefined ? actionable : actionable.filter((item) => ids.includes(item.id));
+    if (items.length === 0) return false;
 
     const copied = await ports.copy(renderPrompt(items));
-    if (!copied && actionableItems() !== null) onCopyRefused();
+    if (!copied && actionableItems() !== null) onCopyRefused(ids);
     return copied;
   }
 
@@ -84,7 +90,7 @@ export function createBarCommands({
   }
 
   return {
-    copyAll,
+    copyPrompt,
     undoDelete,
     offerUndo,
     undoAvailable: () => undo.available(),

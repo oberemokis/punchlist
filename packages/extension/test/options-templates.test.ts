@@ -103,13 +103,15 @@ it("previews the sample prompt a template produces and follows edits of its text
   const preview = control<HTMLElement>(tab, "#preview");
 
   expect(body.value).toBe("{task}\n\n{prompt}");
-  expect(preview.textContent).toMatch(/^Сделать кнопку заметнее\n\n1\. Заказы/u);
+  expect(preview.textContent).toMatch(
+    /^Сделать кнопку заметнее\n\n# Правки интерфейса https:\/\/example\.com\n[\s\S]+\n## 1\. Заказы/u,
+  );
   expect(preview.textContent).not.toContain("Что сделать:");
 
   body.value = "Проверь:\n{prompt}";
   body.dispatchEvent(new Event("input"));
-  expect(preview.textContent).toMatch(/^Проверь:\n1\. Заказы/u);
-  expect(preview.textContent).toContain("Что сделать: Сделать кнопку заметнее");
+  expect(preview.textContent).toMatch(/^Проверь:\n# Правки интерфейса[\s\S]+\n## 1\. Заказы/u);
+  expect(preview.textContent).toContain("**Что сделать:** Сделать кнопку заметнее");
 
   body.value = "Без маркера";
   body.dispatchEvent(new Event("input"));
@@ -202,7 +204,7 @@ it("inserts a marker at the caret, replacing the selected text, and refreshes th
   // happy-dom collapses the caret to the end of the whole value after setRangeText "end", so
   // only the replaced text is asserted here.
   expect(body.value).toBe("До {prompt} после");
-  expect(preview.textContent).toMatch(/^До 1\. Заказы/u);
+  expect(preview.textContent).toMatch(/^До # Правки интерфейса[\s\S]+\n## 1\. Заказы/u);
 });
 
 it("starts a new template from the button and saves a duplicate as a separate template", async () => {

@@ -1,4 +1,4 @@
-import { fingerprintOf } from "@punchlist/core";
+import { fingerprintOf, ITEMS_VERSION } from "@punchlist/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createBarView } from "../src/content/bar-view.ts";
@@ -136,7 +136,7 @@ describe("copying from the bar", () => {
     await settle();
 
     expect(copied).toHaveLength(1);
-    expect(copied[0]).toContain("Что сделать: Текст");
+    expect(copied[0]).toContain("**Что сделать:** Текст");
     expect(button("Скопировано ✓").hidden).toBe(false);
     expect(panel().open).toBe(false);
   });
@@ -150,6 +150,115 @@ describe("copying from the bar", () => {
     expect(panel().open).toBe(true);
     expect(panel().querySelector("textarea.prompt")).not.toBeNull();
     expect(buttonTexts()).toContain("Скопировать промпт");
+  });
+});
+
+describe("copying from the list", () => {
+  function storeWithItems(comments: readonly string[]): unknown {
+    const items = comments.map((comment, index) => ({
+      id: `item-${index + 1}`,
+      number: index + 1,
+      comment,
+      createdAt: "2026-11-26T10:00:00.000Z",
+      elements: [STORED_RECORD],
+    }));
+    return { version: ITEMS_VERSION, items: { [PAGE_KEY]: items } };
+  }
+
+  async function openList(
+    copy: (text: string) => Promise<boolean>,
+  ): Promise<ReturnType<typeof fakePorts>> {
+    const ports = { ...fakePorts(storeWithItems(["Первое", "Второе"])), copy };
+    start(ports).command("activate");
+    await settle();
+    button("Список").click();
+    return ports;
+  }
+
+  function checkSecond(): void {
+    shadow()
+      .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
+      ?.click();
+  }
+
+  it("does not confirm a copy that finishes after the selection changed", async () => {
+    let finish: (copied: boolean) => void = () => {};
+    await openList(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    button("Скопировать все · 2").click();
+    checkSecond();
+    finish(true);
+    await settle();
+
+    expect(buttonTexts()).toContain("Скопировать выбранные · 1");
+    expect(buttonTexts()).not.toContain("Скопировано ✓");
+  });
+
+  it("drops the confirmation when an item goes away in another tab", async () => {
+    const ports = await openList(async () => true);
+    button("Скопировать все · 2").click();
+    await settle();
+    expect(buttonTexts()).toContain("Скопировано ✓");
+
+    ports.change(storeWithItems(["Первое"]));
+    await settle();
+
+    expect(buttonTexts()).toContain("Скопировать все · 1");
+    expect(buttonTexts()).not.toContain("Скопировано ✓");
+  });
+
+  it("copies the prompt of every item at once and confirms until the selection changes", async () => {
+    const copied: string[] = [];
+    await openList(async (text) => {
+      copied.push(text);
+      return true;
+    });
+    button("Скопировать все · 2").click();
+    await settle();
+
+    expect(copied).toHaveLength(1);
+    expect(copied[0]).toMatch(/^# Правки интерфейса[\s\S]+Первое[\s\S]+Второе/u);
+    expect(button("Скопировано ✓").disabled).toBe(false);
+    expect(shadow().querySelector("textarea.prompt")).toBeNull();
+
+    shadow()
+      .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
+      ?.click();
+    expect(buttonTexts()).toContain("Скопировать выбранные · 1");
+  });
+
+  it("copies only the checked items", async () => {
+    const copied: string[] = [];
+    await openList(async (text) => {
+      copied.push(text);
+      return true;
+    });
+    shadow()
+      .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
+      ?.click();
+    button("Скопировать выбранные · 1").click();
+    await settle();
+
+    expect(copied[0]).toContain("**Что сделать:** Второе");
+    expect(copied[0]).not.toContain("Первое");
+  });
+
+  it("opens the prompt of the same items for manual copying when the browser refuses", async () => {
+    await openList(async () => false);
+    shadow()
+      .querySelector<HTMLInputElement>('[aria-label="Выбрать комментарий 2. Второе"]')
+      ?.click();
+    button("Скопировать выбранные · 1").click();
+    await settle();
+
+    const prompt = shadow().querySelector("textarea.prompt");
+    expect(prompt).toBeInstanceOf(HTMLTextAreaElement);
+    expect(prompt instanceof HTMLTextAreaElement ? prompt.value : "").toContain("Второе");
+    expect(prompt instanceof HTMLTextAreaElement ? prompt.value : "").not.toContain("Первое");
   });
 });
 

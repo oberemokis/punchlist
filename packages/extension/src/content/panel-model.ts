@@ -72,6 +72,8 @@ export interface ListActions {
   // Outlines the elements of an item while its row is pointed at; null clears it.
   spotlightItem(id: string | null): void;
   undoDelete(): void;
+  // Copies the standard prompt of the given items, or of every item, without opening it.
+  copyPrompt(ids?: readonly string[]): Promise<boolean>;
   openPrompt(ids?: readonly string[]): void;
   close(): void;
 }

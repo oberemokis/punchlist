@@ -37,6 +37,7 @@ const PANEL_ACTIONS: PanelActions = {
   spotlightItem: noop,
   undoDelete: noop,
   openPrompt: noop,
+  copyPrompt: async () => true,
   close: noop,
   canCopy: () => false,
   copy: async () => false,

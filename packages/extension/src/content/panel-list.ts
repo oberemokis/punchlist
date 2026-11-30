@@ -11,9 +11,12 @@ function firstLine(comment: string): string {
   return first;
 }
 
-function promptLabel(selectedCount: number, rowCount: number): string {
-  if (selectedCount > 0) return `Промпт по выбранным · ${selectedCount}`;
-  return rowCount === 0 ? "Промпт по всем" : `Промпт по всем · ${rowCount}`;
+const COPIED = "Скопировано ✓";
+const COPIED_MS = 2000;
+
+function copyLabel(selectedCount: number, rowCount: number): string {
+  if (selectedCount > 0) return `Скопировать выбранные · ${selectedCount}`;
+  return rowCount === 0 ? "Скопировать все" : `Скопировать все · ${rowCount}`;
 }
 
 interface ItemRow {
@@ -42,7 +45,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     onClick: () => {
       if (selected.size === rows.size) selected.clear();
       else for (const id of rows.keys()) selected.add(id);
-      showSelection();
+      changeSelection();
     },
   });
   const selection = build("span", { className: "muted", attributes: { role: "status" } });
@@ -56,10 +59,46 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       selection,
     ],
   });
-  const prompt = build("button", {
+  // The checked items, or every item when none is checked.
+  function chosen(): readonly string[] | undefined {
+    return selected.size === 0 ? undefined : [...selected];
+  }
+
+  // The confirmation stays until it times out or the items it was for change: a row is checked
+  // or unchecked, or rows come or go. `scope` counts those changes, so a copy that resolves
+  // after one does not confirm items it did not copy.
+  let copied = false;
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  let scope = 0;
+
+  function showCopied(next: boolean): void {
+    clearTimeout(copiedTimer);
+    copied = next;
+    if (next) copiedTimer = setTimeout(() => showCopied(false), COPIED_MS);
+    showSelection();
+  }
+
+  function changeScope(): void {
+    scope += 1;
+    clearTimeout(copiedTimer);
+    copied = false;
+  }
+
+  // Copies the standard prompt at once; the prompt view stays one click away for a template.
+  const copy = build("button", {
     className: "primary",
     attributes: { type: "button" },
-    onClick: () => actions.openPrompt(selected.size === 0 ? undefined : [...selected]),
+    onClick: () => {
+      const copiedScope = scope;
+      void actions.copyPrompt(chosen()).then((done) => {
+        if (done && copiedScope === scope && copy.isConnected) showCopied(true);
+      });
+    },
+  });
+  const prompt = build("button", {
+    text: "Открыть промпт",
+    attributes: { type: "button" },
+    onClick: () => actions.openPrompt(chosen()),
   });
   const close = build("button", {
     text: "Закрыть",
@@ -85,8 +124,13 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     for (const [id, { check }] of rows) check.checked = selected.has(id);
     selectAll.checked = rows.size > 0 && selected.size === rows.size;
     selectAll.indeterminate = selected.size > 0 && selected.size < rows.size;
-    prompt.textContent = promptLabel(selected.size, rows.size);
+    copy.textContent = copied ? COPIED : copyLabel(selected.size, rows.size);
     selection.textContent = selected.size === 0 ? "" : `Выбрано: ${selected.size} из ${rows.size}`;
+  }
+
+  function changeSelection(): void {
+    changeScope();
+    showSelection();
   }
 
   function itemRow(row: ListRow): ItemRow {
@@ -103,7 +147,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       onClick: () => {
         if (selected.has(row.id)) selected.delete(row.id);
         else selected.add(row.id);
-        showSelection();
+        changeSelection();
       },
     });
     const element = build("li", {
@@ -130,13 +174,15 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       items,
       build("div", {
         className: "panel-footer",
-        children: [close, build("div", { className: "actions", children: [prompt] })],
+        children: [close, build("div", { className: "actions", children: [prompt, copy] })],
       }),
     ],
   });
 
   function update(model: ListModel): void {
     const ids = new Set(model.rows.map((row) => row.id));
+    const rowsChanged = ids.size !== rows.size || [...rows.keys()].some((id) => !ids.has(id));
+    if (rowsChanged) changeScope();
     for (const id of selected) {
       if (!ids.has(id)) selected.delete(id);
     }
@@ -165,6 +211,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     controls.hidden = !hasItems;
     items.hidden = !hasItems;
     prompt.disabled = !hasItems;
+    copy.disabled = !hasItems;
     showSelection();
     // Restore expires on its own; focus must not fall out of the dialog with it.
     if (!model.undoAvailable && hasFocus(restore)) close.focus();

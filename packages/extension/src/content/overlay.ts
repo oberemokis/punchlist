@@ -62,9 +62,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     ports,
     actionableItems: () =>
       refreshPage() || state.mode !== "idle" || !ports.alive() ? null : pageItems(),
-    onCopyRefused: () => {
+    onCopyRefused: (ids) => {
       if (state.mode !== "idle") return;
-      promptIds = null;
+      promptIds = ids === undefined ? null : new Set(ids);
       dispatch({ type: "panel:open", panel: "prompt" });
     },
     render: () => render(),
@@ -195,7 +195,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   const actions: UiActions = {
     pickCommand: () => dispatch({ type: "pick:command" }),
     finishPicking: () => dispatch({ type: "pick:release" }),
-    copyAll: () => bar.copyAll(),
+    copyAll: () => bar.copyPrompt(),
+    copyPrompt: (ids) => bar.copyPrompt(ids),
     undoDelete: () => bar.undoDelete(),
     spotlightTarget: (target) => spotlight(target === null ? [] : targets.liveElements([target])),
     spotlightItem,

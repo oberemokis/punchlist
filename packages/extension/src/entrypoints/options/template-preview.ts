@@ -1,14 +1,32 @@
-import { renderPromptTemplate, TEMPLATE_TEXT_LENGTH } from "@punchlist/core";
+import {
+  type ItemInput,
+  renderPrompt,
+  renderPromptTemplate,
+  TEMPLATE_TEXT_LENGTH,
+} from "@punchlist/core";
 
-// Sample element context in the shape of the standard prompt, so the editor can show what a
-// template produces without reading any stored item.
-const SAMPLE_CONTEXT = [
-  "1. Заказы — https://example.com/orders",
-  "   Элемент: <button> «Оплатить»",
-  "   Компоненты: OrdersView › OrdersTable › UiButton",
-  '   Селектор: [data-testid="pay"]',
-].join("\n");
 const SAMPLE_TASK = "Сделать кнопку заметнее";
+
+// A made-up comment rendered by the standard prompt itself, so the editor shows what a template
+// produces without reading any stored item and the sample never drifts from the real layout.
+const SAMPLE_ITEM: ItemInput = {
+  id: "sample",
+  comment: SAMPLE_TASK,
+  elements: [
+    {
+      url: "https://example.com/orders",
+      pageTitle: "Заказы",
+      breadcrumbs: [],
+      tag: "button",
+      text: "Оплатить",
+      components: ["OrdersView", "OrdersTable", "UiButton"],
+      selector: '[data-testid="pay"]',
+      rect: { x: 840, y: 212, width: 120, height: 32 },
+      viewport: { width: 1280, height: 900 },
+      fingerprint: "",
+    },
+  ],
+};
 
 function count(body: string, marker: string): number {
   return body.split(marker).length - 1;
@@ -34,7 +52,7 @@ export function previewOf(body: string): string {
   if (problem !== null) return `${problem} Пример появится после исправления.`;
 
   const hasTask = body.includes("{task}");
-  const prompt = hasTask ? SAMPLE_CONTEXT : `${SAMPLE_CONTEXT}\n   Что сделать: ${SAMPLE_TASK}`;
+  const prompt = renderPrompt([SAMPLE_ITEM], hasTask ? { format: "context" } : {});
   return renderPromptTemplate(
     { id: "preview", name: "preview", body },
     { prompt, task: SAMPLE_TASK },
