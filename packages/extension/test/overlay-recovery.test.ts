@@ -93,7 +93,7 @@ describe("the overlay when the page or the extension changes under it", () => {
     expect(panel().open).toBe(false);
     expect(clipboard).toBe("");
 
-    expect(button("Список").disabled).toBe(true);
+    expect(button("Список").hidden).toBe(true);
   });
 
   it("cancels manual copying from a prompt after the address changes", async () => {
@@ -148,8 +148,8 @@ describe("the overlay when the page or the extension changes under it", () => {
     start(ports).command("activate");
     await settle();
     expect(shadow().textContent).not.toContain("Первый заказ");
-    expect(button("Список").disabled).toBe(true);
-    expect(button("Скопировать промпт").disabled).toBe(true);
+    expect(button("Список").hidden).toBe(true);
+    expect(button("Скопировать промпт").hidden).toBe(true);
   });
 
   it.each([

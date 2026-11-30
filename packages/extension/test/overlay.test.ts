@@ -27,7 +27,7 @@ describe("the overlay", () => {
     expect(document.querySelectorAll(HOST_SELECTOR)).toHaveLength(1);
     expect(document.querySelector(HOST_SELECTOR)?.hasAttribute("data-punchlist")).toBe(true);
     expect(document.querySelector(HOST_SELECTOR)?.shadowRoot).toBeNull();
-    expect(button("Список").disabled).toBe(true);
+    expect(button("Список").hidden).toBe(true);
 
     shown.command("toggle");
     expect(document.querySelector(HOST_SELECTOR)).toBeNull();
@@ -142,7 +142,7 @@ describe("the overlay", () => {
       },
     });
     await settle();
-    expect(button("Список").disabled).toBe(false);
+    expect(button("Список").hidden).toBe(false);
     button("Список").click();
 
     expect(panel().querySelectorAll(".items li")).toHaveLength(1);

@@ -116,9 +116,25 @@ describe("the bar while picking", () => {
     start(fakePorts()).command("activate");
     await settle();
 
-    expect(button("Список").disabled).toBe(true);
-    expect(button("Скопировать промпт").disabled).toBe(true);
+    expect(button("Список").hidden).toBe(true);
+    expect(button("Скопировать промпт").hidden).toBe(true);
   });
+
+  it.each(["Список", "Скопировать промпт"])(
+    "keeps focus in the bar when %s goes away with the last comment",
+    async (label) => {
+      const ports = fakePorts(storeWithItem("Текст"));
+      start(ports).command("activate");
+      await settle();
+      button(label).focus();
+
+      ports.change({ version: ITEMS_VERSION, items: {} });
+      await settle();
+
+      expect(button(label).hidden).toBe(true);
+      expect(shadow().activeElement).toBe(button("Выбрать"));
+    },
+  );
 });
 
 describe("copying from the bar", () => {

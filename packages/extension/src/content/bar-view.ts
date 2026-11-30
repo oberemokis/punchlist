@@ -119,13 +119,21 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     pick.disabled = next.stale && !next.picking;
     done.textContent = `Готово · ${next.pickedCount}`;
     done.hidden = !next.picking || next.pickedCount === 0;
-    list.hidden = next.picking;
-    list.disabled = !next.listAvailable;
-    copy.hidden = next.picking;
-    copy.disabled = next.count === 0 || next.stale;
+    const listHidden = next.picking || !next.listAvailable;
+    const copyHidden = next.picking || next.count === 0;
     const undoHidden = next.picking || !next.undoAvailable;
-    // Restore expires on its own; focus must not fall out of the bar with it.
-    if (undoHidden && hasFocus(undo)) (pick.disabled ? close : pick).focus();
+    // Buttons go away on their own (Restore expires, the last comment vanishes in another tab);
+    // focus must not fall out of the bar with them.
+    const losesFocus =
+      (listHidden && hasFocus(list)) ||
+      (copyHidden && hasFocus(copy)) ||
+      (undoHidden && hasFocus(undo));
+    if (losesFocus) (pick.disabled ? close : pick).focus();
+
+    // Without comments there is nothing to list or copy, so the buttons are not shown at all.
+    list.hidden = listHidden;
+    copy.hidden = copyHidden;
+    copy.disabled = next.stale;
     undo.hidden = undoHidden;
     undo.disabled = next.stale;
   }
