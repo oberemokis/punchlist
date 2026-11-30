@@ -14,12 +14,15 @@
         <p class="muted">Для новых комментариев и записей из истории.</p>
       </header>
       <section class="template-editor" aria-labelledby="templates-title">
-        <label>
-          Шаблон
-          <select id="templates" disabled>
-            <option value="">Новый шаблон</option>
-          </select>
-        </label>
+        <div class="template-picker">
+          <label>
+            Шаблон
+            <select id="templates" disabled>
+              <option value="">Новый шаблон</option>
+            </select>
+          </label>
+          <button id="create" type="button" disabled>Новый шаблон</button>
+        </div>
         <form id="editor">
           <fieldset id="fields" disabled>
             <label>
@@ -30,6 +33,10 @@
               Текст шаблона
               <textarea id="body" rows="8" required aria-describedby="placeholders"></textarea>
             </label>
+            <div class="marker-actions" role="group" aria-label="Вставить маркер в текст шаблона">
+              <button type="button" data-marker="{prompt}">Вставить <code>{prompt}</code></button>
+              <button type="button" data-marker="{task}">Вставить <code>{task}</code></button>
+            </div>
             <div id="placeholders" class="placeholder-help">
               <p class="muted">Каждый маркер можно использовать один раз.</p>
               <dl>
@@ -43,8 +50,13 @@
                 </div>
               </dl>
             </div>
+            <section class="template-preview" aria-labelledby="preview-title">
+              <h2 id="preview-title">Пример результата</h2>
+              <pre id="preview" tabindex="0"></pre>
+            </section>
             <div class="editor-footer actions">
               <button id="delete" class="danger" type="button" hidden>Удалить шаблон</button>
+              <button id="duplicate" type="button" hidden>Дублировать</button>
               <button class="primary" type="submit">Сохранить шаблон</button>
             </div>
           </fieldset>
