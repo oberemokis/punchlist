@@ -1,8 +1,8 @@
 # Punchlist
 
-A browser extension for UI review in Chrome, Edge, Arc, Firefox and Safari on macOS. Pick elements on a live page, comment on them, and get one prompt that tells Claude Code exactly where each element lives (component chain, selector, test id, position) and what to change.
+A browser extension for UI review in Chrome, Edge, Arc, Firefox and Safari on macOS, also available as a userscript for Tampermonkey. Pick elements on a live page, comment on them, and get one Markdown prompt that tells Claude Code exactly where each element lives (component chain, selector, test id, position) and what to change. Everything stays in the browser: there is no backend and no network request.
 
-Status: working. There is no store listing yet, so it is installed from a local build (below).
+Status: working. There is no store listing yet: install the userscript from a release, or load a local build of the extension (below).
 
 - What it does: [docs/product.md](docs/product.md)
 - How it is built: [docs/architecture.md](docs/architecture.md)
@@ -44,7 +44,7 @@ A temporary add-on is removed when Firefox quits. A permanent install needs a si
 
 The same overlay as one userscript. It has no toolbar icon and uses the standard prompt template only. Comments live in the manager's storage.
 
-1. Install Tampermonkey (or Violentmonkey).
+1. Install Tampermonkey (or Violentmonkey). In Chrome and Edge, also turn on "Allow User Scripts" for it on its extension details page if the manager asks.
 2. Open the latest file: <https://github.com/oberemokis/punchlist/releases/latest/download/punchlist.user.js> and press "Install". The manager updates it by itself when a new release appears.
 3. The script runs nowhere until you name sites: in Tampermonkey open the script, then Settings, "User matches", and add the pages you review, for example `https://staging.example.com/*`. The manager keeps them across updates.
 
@@ -54,10 +54,13 @@ To publish a release, tag a commit of `main` with a dotted number and push the t
 
 ## Use
 
-1. Open the page you review and click the Punchlist icon (userscript: the manager's menu entry, or Alt+P). On a page without comments, picking starts right away.
-2. Click an element, or hold Shift and click several, then release Shift (or press "Done"). Write what to change and save.
-3. Saved comments stay on the page as numbered markers. "List" shows them all.
-4. Copy the prompt from the list ("Copy all" or the checked ones) and paste it into Claude Code.
+1. Open the page you review and click the Punchlist icon (userscript: the manager's menu entry, or Alt+P). On a page without comments, picking starts right away; otherwise press "Select" in the bottom bar (or Alt+P).
+2. Click an element, or hold Shift and click several, then release Shift (or press "Done"). Write what to change and save. "Cancel" or Esc leaves picking.
+3. Saved comments stay on the page as numbered markers, each in its own color; click a marker to edit its comment. A deleted comment can be restored for a few seconds.
+4. "List" shows all comments of the page. "Copy all" (or "Copy selected" for the checked ones) puts the prompt on the clipboard at once; "Open prompt" shows it first, with a template and a task text to choose.
+5. Paste the prompt into Claude Code. The form also previews and copies the prompt of the comment you are writing.
+
+Prompt templates are edited on the extension's options page (right-click the icon, "Options"). The userscript uses the standard template only.
 
 ## Development
 
@@ -72,12 +75,9 @@ bun run dev:firefox  # the same in Firefox
 bun run build        # packages/extension/.output/chrome-mv3
 bun run build:firefox # packages/extension/.output/firefox-mv3
 bun run build:safari # packages/extension/.output/safari-mv3
+bun run build:userscript # packages/extension/.output/userscript/punchlist.user.js
 ```
 
-To load a build by hand:
-
-- Chrome, Edge, Arc: open `chrome://extensions` (`edge://extensions` in Edge), enable developer mode and load `packages/extension/.output/chrome-mv3` as an unpacked extension.
-- Firefox: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick `manifest.json` in `packages/extension/.output/firefox-mv3`.
-- Safari: wrap the build with `xcrun safari-web-extension-converter packages/extension/.output/safari-mv3 --macos-only`, run the generated app from Xcode, then enable the extension in Safari settings (unsigned extensions need "Allow unsigned extensions" in the Develop menu). The generated Xcode project is not committed.
+To load a build by hand, follow the steps in [Install](#install). The generated Safari Xcode project is not committed.
 
 On macOS 27, Firefox started from a terminal cannot read `~/Library/Application Support/Firefox` and exits with "Could not find profile folder". `vitest.config.ts` points the Firefox it launches at `node_modules/.cache/firefox-app-data` instead.
