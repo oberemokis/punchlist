@@ -36,6 +36,8 @@ export interface ListModel {
   readonly rows: readonly ListRow[];
   readonly deleteFailed: boolean;
   readonly readFailed: boolean;
+  // The stored items are still being read, so an empty list does not mean there are no comments.
+  readonly loading: boolean;
   // An item was just deleted and can still be restored; the bar is hidden under the panel.
   readonly undoAvailable: boolean;
   readonly restoreFailed: boolean;

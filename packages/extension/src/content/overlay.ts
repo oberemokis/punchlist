@@ -58,6 +58,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   let templatesFailed = false;
   let deleteFailed = false;
   let readFailed = false;
+  // The stored items have been read since Punchlist was turned on. Until then the empty list is
+  // not an answer, so the list stays available and says it is loading.
+  let loaded = false;
   // Turned on from the toolbar icon: start picking at once if the page has no items yet.
   let pickWhenEmpty = false;
   // The template copying uses ("" is the standard one), chosen in the template editor; it lasts
@@ -91,6 +94,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     ports,
     onShortcut: () => dispatch({ type: "pick:command" }),
     onItems: (value) => {
+      loaded = true;
       readFailed = false;
       stored = storedItemsOf(value);
       session.refreshMarkers();
@@ -100,6 +104,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       if (!startPicking || !startPickingOnEmptyPage()) render();
     },
     onReadFailed: () => {
+      loaded = true;
       readFailed = true;
       pickWhenEmpty = false;
       render();
@@ -250,7 +255,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       picking: state.mode === "picking",
       pickedCount: picked.length,
       atLimit: state.mode === "picking" && state.notice === "limit",
-      listAvailable: pageList.length > 0 || readFailed,
+      listAvailable: pageList.length > 0 || readFailed || !loaded,
       undoAvailable: bar.undoAvailable(),
       restoreFailed: bar.restoreFailed(),
       stale: !ports.alive(),
@@ -271,6 +276,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
         owner: selectionPage?.key ?? null,
         deleteFailed,
         readFailed,
+        loading: !loaded,
         undoAvailable: bar.undoAvailable(),
         restoreFailed: bar.restoreFailed(),
         found: (item) => liveElementsOf(document, item).length > 0,
@@ -351,6 +357,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     promptView = "templates";
     deleteFailed = false;
     readFailed = false;
+    loaded = false;
     pickWhenEmpty = false;
     bar.reset();
     session.stop();

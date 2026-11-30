@@ -202,7 +202,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     }
 
     const hasItems = model.rows.length > 0;
-    empty.hidden = hasItems || model.readFailed;
+    empty.hidden = hasItems || model.readFailed || model.loading;
     controls.hidden = !hasItems;
     items.hidden = !hasItems;
     copy.disabled = !hasItems;
@@ -211,6 +211,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     if (!model.undoAvailable && hasFocus(restore)) close.focus();
     undo.hidden = !model.undoAvailable;
     notice.textContent = [
+      model.loading && !hasItems ? "Загружаем комментарии…" : "",
       model.readFailed ? "Не удалось загрузить комментарии." : "",
       model.deleteFailed ? "Не удалось удалить комментарий. Попробуйте ещё раз." : "",
       model.restoreFailed ? "Не удалось вернуть комментарий." : "",

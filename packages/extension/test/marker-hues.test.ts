@@ -72,6 +72,7 @@ describe("the color of a comment", () => {
       ],
       deleteFailed: false,
       readFailed: false,
+      loading: false,
       undoAvailable: false,
       restoreFailed: false,
     });
@@ -84,6 +85,7 @@ describe("the color of a comment", () => {
       rows: [{ id: "a", number: 2, comment: "Первое", detail: "", found: true }],
       deleteFailed: false,
       readFailed: false,
+      loading: false,
       undoAvailable: false,
       restoreFailed: false,
     });

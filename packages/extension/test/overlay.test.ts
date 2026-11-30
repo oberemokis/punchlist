@@ -20,13 +20,14 @@ import {
 afterEach(stopOverlay);
 
 describe("the overlay", () => {
-  it("adds one marked host when turned on and removes it when turned off (P-ACT-6)", () => {
+  it("adds one marked host when turned on and removes it when turned off (P-ACT-6)", async () => {
     const shown = start(fakePorts());
 
     shown.command("activate");
     expect(document.querySelectorAll(HOST_SELECTOR)).toHaveLength(1);
     expect(document.querySelector(HOST_SELECTOR)?.hasAttribute("data-punchlist")).toBe(true);
     expect(document.querySelector(HOST_SELECTOR)?.shadowRoot).toBeNull();
+    await settle();
     expect(button("Список").disabled).toBe(true);
 
     shown.command("toggle");

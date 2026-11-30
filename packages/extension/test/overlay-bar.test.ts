@@ -468,6 +468,33 @@ describe("form notices", () => {
     expect(alert?.textContent).not.toBe("");
   });
 
+  it("keeps the list available and says it is loading until the stored items are read", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    const ports = {
+      ...fakePorts(),
+      loadItems: () => new Promise<unknown>((resolve) => (finish = resolve)),
+    };
+    start(ports).command("activate");
+
+    expect(button("Список").disabled).toBe(false);
+    button("Список").click();
+    expect(panel().textContent).toContain("Загружаем комментарии…");
+    expect(panel().querySelector<HTMLElement>(".empty")?.hidden).toBe(true);
+
+    finish(storeWithItem("Текст"));
+    await settle();
+
+    expect(panel().textContent).not.toContain("Загружаем комментарии…");
+    expect(panel().querySelectorAll(".items li")).toHaveLength(1);
+  });
+
+  it("says there are no comments once the read finds none", async () => {
+    start(fakePorts()).command("activate");
+    await settle();
+
+    expect(button("Список").disabled).toBe(true);
+  });
+
   it("puts Back on the left and Delete next to Save, red, only for a saved item", async () => {
     pickAndWrite(start(fakePorts()), pageButton(), "Текст");
 

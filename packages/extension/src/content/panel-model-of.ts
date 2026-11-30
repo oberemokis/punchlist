@@ -24,6 +24,7 @@ export interface PanelSource {
   readonly owner: string | null;
   readonly deleteFailed: boolean;
   readonly readFailed: boolean;
+  readonly loading: boolean;
   readonly undoAvailable: boolean;
   readonly restoreFailed: boolean;
   // At least one element of the item is shown on the page.
@@ -64,6 +65,7 @@ export function panelModelOf({
   owner,
   deleteFailed,
   readFailed,
+  loading,
   undoAvailable,
   restoreFailed,
   found,
@@ -114,6 +116,7 @@ export function panelModelOf({
             })),
             deleteFailed,
             readFailed,
+            loading,
             undoAvailable,
             restoreFailed,
           };

@@ -461,6 +461,7 @@ describe("overlay layout in a real engine", () => {
       rows: rowsOf(3),
       deleteFailed: false,
       readFailed: false,
+      loading: false,
       undoAvailable: false,
       restoreFailed: false,
     });
@@ -484,6 +485,7 @@ describe("overlay layout in a real engine", () => {
       rows: rowsOf(30),
       deleteFailed: false,
       readFailed: false,
+      loading: false,
       undoAvailable: false,
       restoreFailed: false,
     });
