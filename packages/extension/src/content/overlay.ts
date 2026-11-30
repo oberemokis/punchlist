@@ -66,6 +66,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       if (state.mode !== "idle") return;
       promptIds = ids === undefined ? null : new Set(ids);
       dispatch({ type: "panel:open", panel: "prompt" });
+      if (state.mode === "idle" && state.panel === "prompt") ui?.panel.revealPromptSource();
     },
     render: () => render(),
   });
@@ -213,7 +214,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     close: () => dispatch({ type: "panel:close" }),
     canCopy,
     copy: (text) => (canCopy() ? ports.copy(text) : Promise.resolve(false)),
-    openOptions: () => ports.send({ type: "options:open" }),
     dismiss: () => dispatch({ type: state.mode === "editing" ? "form:dismiss" : "panel:close" }),
   };
 

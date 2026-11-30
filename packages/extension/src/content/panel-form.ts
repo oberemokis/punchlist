@@ -124,7 +124,7 @@ export function buildForm({
     children: model.rows.map((row) => elementRow(build, row, actions)),
   });
   const label = build("label", {
-    children: [build("span", { text: "Что сделать" }), field],
+    children: [build("span", { className: "section-title", text: "Что сделать" }), field],
   });
   const page = model.owner ?? "";
   const form = build("form", {

@@ -117,6 +117,13 @@ export function button(text: string): HTMLButtonElement {
   return found;
 }
 
+// The icon that copies the prompt shown in the panel; it has a name but no text.
+export function promptCopy(): HTMLButtonElement {
+  const found = panel().querySelector<HTMLButtonElement>("button.copy-icon");
+  if (found === null) throw new Error("No prompt copy icon");
+  return found;
+}
+
 export function buttonTexts(): string[] {
   return [...shadow().querySelectorAll("button")].map((found) => found.textContent);
 }

@@ -10,6 +10,7 @@ import {
   pageButton,
   panel,
   pickAndWrite,
+  promptCopy,
   savedItem,
   settle,
   shadow,
@@ -85,7 +86,7 @@ describe("the overlay when the page or the extension changes under it", () => {
     await settle();
     button("Список").click();
     button("Открыть промпт").click();
-    const copy = button("Скопировать");
+    const copy = promptCopy();
 
     navigate("/orders?order=2");
     copy.click();

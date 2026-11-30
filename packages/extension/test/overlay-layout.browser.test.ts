@@ -41,7 +41,6 @@ const PANEL_ACTIONS: PanelActions = {
   close: noop,
   canCopy: () => false,
   copy: async () => false,
-  openOptions: async () => false,
   openList: noop,
   dismiss: noop,
 };

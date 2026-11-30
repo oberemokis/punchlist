@@ -26,7 +26,8 @@ export function builder(document: Document): Build {
       element.setAttribute(name, value);
     }
 
-    if (options.children !== undefined) element.append(...options.children);
+    // One by one: spreading a long list into append() runs out of call arguments.
+    for (const child of options.children ?? []) element.append(child);
 
     // A click that page script dispatches never acts (see isSynthetic).
     const { onClick } = options;

@@ -8,6 +8,7 @@ import {
   field,
   pageButton,
   panel,
+  promptCopy,
   savedItem,
   settle,
   start,
@@ -29,7 +30,7 @@ function storedHistory(): unknown {
   return { version: ITEMS_VERSION, items: { [page]: items } };
 }
 
-function control<T extends "details" | "input" | "select" | "textarea">(
+function control<T extends "div" | "input" | "select" | "textarea">(
   tag: T,
   selector: string,
 ): HTMLElementTagNameMap[T] {
@@ -68,16 +69,15 @@ it("previews a draft in its template and copies the same text without saving", a
   const template = control("select", "select");
   template.value = "task";
   template.dispatchEvent(new Event("change", { bubbles: true }));
-  expect(button("Скопировать").disabled).toBe(true);
+  expect(promptCopy().disabled).toBe(true);
   field().value = "Проверить мобильную версию";
   field().dispatchEvent(new Event("input", { bubbles: true }));
-  control("details", ".draft-preview").open = true;
 
   const preview = control("textarea", ".prompt");
   expect(preview.value).toMatch(/^Задача: Проверить мобильную версию\n/u);
   expect(preview.value).toContain("Оплатить");
   expect(preview.value).not.toContain("Что сделать:");
-  button("Скопировать").click();
+  promptCopy().click();
   await settle();
   expect(copied).toEqual([preview.value]);
   expect(ports.sent).toEqual([]);
@@ -88,35 +88,37 @@ it("previews a draft in its template and copies the same text without saving", a
   expect(preview.value).toContain("**Что сделать:** Проверить мобильную версию");
   button("Добавить элементы").click();
   button("Отмена").click();
-  expect(control("details", ".draft-preview").open).toBe(true);
+  const rendered = control("div", ".prompt-rendered");
+  expect(rendered.hidden).toBe(false);
+  expect(rendered.querySelector("strong")?.textContent).toBe("Что сделать:");
+  expect(panel().querySelector("details")).toBeNull();
   control("textarea", ".prompt").dispatchEvent(
     new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }),
   );
   expect(savedItem(ports).comment).toBe("Проверить мобильную версию");
 });
 
-it("reopens the collapsed draft preview and selects the text when the browser refuses to copy", async () => {
+it("shows and selects the Markdown when the browser refuses to copy", async () => {
   const target = pageButton();
   const pending = Promise.withResolvers<boolean>();
   start({ ...fakePorts(), copy: () => pending.promise }).command("pick:start");
   click(target);
   field().value = "Update";
   field().dispatchEvent(new Event("input", { bubbles: true }));
-  const preview = control("details", ".draft-preview");
-  preview.open = true;
-  button("Скопировать").click();
-  preview.open = false;
+  const text = control("textarea", ".prompt");
+  expect(text.hidden).toBe(true);
+  expect(control("div", ".prompt-rendered").hidden).toBe(false);
+  promptCopy().click();
   pending.resolve(false);
   await settle();
 
   const status = panel().querySelector(".copy-status");
-  const text = control("textarea", ".prompt");
-  expect(preview.open).toBe(true);
+  expect(text.hidden).toBe(false);
+  expect(text.value).toMatch(/^# /u);
   expect([text.selectionStart, text.selectionEnd]).toEqual([0, text.value.length]);
   expect(status?.textContent).toBe(
     "Браузер не дал скопировать. Текст выделен — скопируйте его вручную.",
   );
-  expect(preview.contains(status ?? null)).toBe(false);
 });
 
 it("collects Shift-clicks until the last Shift is released and saves the remaining elements", () => {
@@ -223,7 +225,7 @@ it("copies checked comments in history order with the selected template and the 
   const task = control("textarea", ".prompt-task");
   task.value = "Check mobile";
   task.dispatchEvent(new Event("input", { bubbles: true }));
-  button("Скопировать").click();
+  promptCopy().click();
   await settle();
 
   expect(copied).toEqual([control("textarea", ".prompt").value]);

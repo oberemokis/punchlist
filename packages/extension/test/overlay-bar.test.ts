@@ -147,9 +147,16 @@ describe("copying from the bar", () => {
     button("Скопировать промпт").click();
     await settle();
 
+    const prompt = panel().querySelector("textarea.prompt");
     expect(panel().open).toBe(true);
-    expect(panel().querySelector("textarea.prompt")).not.toBeNull();
-    expect(buttonTexts()).toContain("Скопировать промпт");
+    expect(prompt).toBeInstanceOf(HTMLTextAreaElement);
+    if (!(prompt instanceof HTMLTextAreaElement)) return;
+    expect(prompt.hidden).toBe(false);
+    expect([prompt.selectionStart, prompt.selectionEnd]).toEqual([0, prompt.value.length]);
+    expect(prompt.value).toMatch(/^# /u);
+    expect(panel().querySelector(".copy-status")?.textContent).toBe(
+      "Браузер не дал скопировать. Текст выделен — скопируйте его вручную.",
+    );
   });
 });
 
@@ -259,6 +266,10 @@ describe("copying from the list", () => {
     expect(prompt).toBeInstanceOf(HTMLTextAreaElement);
     expect(prompt instanceof HTMLTextAreaElement ? prompt.value : "").toContain("Второе");
     expect(prompt instanceof HTMLTextAreaElement ? prompt.value : "").not.toContain("Первое");
+    expect(prompt instanceof HTMLTextAreaElement && !prompt.hidden).toBe(true);
+    expect(prompt instanceof HTMLTextAreaElement ? prompt.selectionEnd : 0).toBe(
+      prompt instanceof HTMLTextAreaElement ? prompt.value.length : -1,
+    );
   });
 });
 

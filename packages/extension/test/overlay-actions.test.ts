@@ -11,6 +11,7 @@ import {
   pageButton,
   panel,
   pickAndWrite,
+  promptCopy,
   savedItem,
   settle,
   shadow,
@@ -163,12 +164,13 @@ describe("the prompt view", () => {
     await settle();
     button("Список").click();
     button("Открыть промпт").click();
-    button("Скопировать").click();
+    promptCopy().click();
     await settle();
 
     expect(promptField().value).toContain("**Что сделать:** Текст");
     expect(copied).toEqual([promptField().value]);
-    expect(button("Скопировано ✓").disabled).toBe(false);
+    expect(promptCopy().classList.contains("copied")).toBe(true);
+    expect(promptCopy().getAttribute("aria-label")).toBe("Скопировано");
     expect(panel().querySelector(".copy-status")?.textContent).toBe("");
   });
 
@@ -178,7 +180,7 @@ describe("the prompt view", () => {
     await settle();
     button("Список").click();
     button("Открыть промпт").click();
-    button("Скопировать").click();
+    promptCopy().click();
     await settle();
 
     const prompt = promptField();

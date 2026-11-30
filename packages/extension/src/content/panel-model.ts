@@ -81,7 +81,6 @@ export interface ListActions {
 export interface PromptActions {
   canCopy(): boolean;
   copy(text: string): Promise<boolean>;
-  openOptions(): Promise<boolean>;
   openList(): void;
   close(): void;
 }

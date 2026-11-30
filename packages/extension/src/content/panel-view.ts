@@ -14,6 +14,9 @@ export interface PanelView {
   readonly root: HTMLDialogElement;
   show(model: PanelModel): void;
   resetReview(): void;
+  // Shows and selects the prompt's Markdown after the clipboard refused a copy from the bar or
+  // the list, so the user copies the Markdown and not the formatted text.
+  revealPromptSource(): void;
 }
 
 // Events that stop at the panel, so the page's own bubbling listeners (an app modal closing on
@@ -31,6 +34,7 @@ const CONTAINED = [
   "mouseup",
   "focusin",
   "focusout",
+  "copy",
 ] as const;
 
 function keyOf(model: PanelModel): string {
@@ -56,15 +60,11 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   const selected = new Set<string>();
   const promptDraft = { templateId: "", task: "" };
   const formPrompt = { templateId: "", task: "" };
-  let previewOpen = false;
 
   function resetReview(): void {
     selected.clear();
     promptDraft.templateId = "";
     promptDraft.task = "";
-    previewOpen = false;
-    const disclosure = form?.root.querySelector("details");
-    if (disclosure !== null && disclosure !== undefined) disclosure.open = false;
   }
 
   for (const type of CONTAINED) root.addEventListener(type, (event) => event.stopPropagation());
@@ -86,7 +86,6 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   });
 
   function rebuild(model: PanelModel): void {
-    previewOpen = form?.root.querySelector("details")?.open ?? previewOpen;
     form = null;
     list = null;
     prompt = null;
@@ -102,13 +101,7 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
           build,
           model,
           actions,
-          prompt: buildPrompt({
-            build,
-            initial: model.prompt,
-            actions,
-            draft: formPrompt,
-            previewOpen,
-          }),
+          prompt: buildPrompt({ build, initial: model.prompt, actions, draft: formPrompt }),
         });
         root.replaceChildren(form.root);
         return;
@@ -147,5 +140,9 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
     if (changed && form !== null) form.field.focus();
   }
 
-  return { root, show, resetReview };
+  function revealPromptSource(): void {
+    prompt?.revealSource();
+  }
+
+  return { root, show, resetReview, revealPromptSource };
 }

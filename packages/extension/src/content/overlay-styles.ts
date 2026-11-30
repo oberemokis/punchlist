@@ -166,7 +166,8 @@ button.marker-badge:hover:enabled { background: #a14a28; }
 }
 .panel-footer .actions { margin-inline-start: auto; justify-content: flex-end; }
 h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
-h3 { margin: 0; font-size: 12px; font-weight: 600; color: #696861; }
+/* Every section of a view is titled the same way. */
+h3, .section-title { margin: 0; font-size: 12px; font-weight: 600; color: #696861; }
 p { margin: 0; }
 .item-page {
   overflow: hidden;
@@ -177,7 +178,10 @@ p { margin: 0; }
 .item-page:empty, .elements:empty { display: none; }
 
 .form-elements { display: grid; gap: 8px; }
-.form-elements .actions { justify-content: flex-start; }
+.form-elements .actions { justify-content: flex-end; }
+/* Filled from the start, so it reads as a button before the pointer reaches it. */
+.form-elements .actions button { background-color: #f0eee6; }
+.form-elements .actions button:hover:enabled { background-color: #e8e6dc; }
 .elements, .items {
   display: grid;
   margin: 0;
@@ -197,7 +201,7 @@ p { margin: 0; }
   overflow-wrap: anywhere;
 }
 .element:is(:hover, :focus-within) { background-color: #f0eee6; }
-.element-title { font-weight: 500; }
+.element-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .element-selector {
   grid-column: 1;
   overflow: hidden;
@@ -208,14 +212,12 @@ p { margin: 0; }
 }
 .remove { grid-column: 2; grid-row: 1 / span 2; }
 
-.template-controls, .history-controls {
+.history-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
   justify-content: space-between;
   gap: 8px;
 }
-.template-controls label { flex: 1 1 160px; }
 .history-controls { align-items: center; min-height: 32px; font-variant-numeric: tabular-nums; }
 .history-controls .muted { font-size: 12px; }
 .undo:not([hidden]) {
@@ -261,16 +263,100 @@ button.item:focus-visible { outline-offset: -2px; }
 .item-detail { font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #696861; }
 .item-detail:empty { display: none; }
 .item-detail.missing { color: #b42318; }
-textarea.prompt { font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
-.draft-prompt, .draft-result { display: grid; gap: 8px; }
-.draft-preview summary { width: fit-content; cursor: pointer; border-radius: 4px; font-size: 12px; font-weight: 500; color: #696861; }
-.draft-result { padding-top: 8px; }
-.draft-result textarea { max-height: 180px; }
+textarea.prompt { max-height: 240px; font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+/* The prompt takes the height left in its view, with no frame of its own. */
+.draft-prompt { display: flex; flex: 1 1 auto; flex-direction: column; gap: 16px; }
+.prompt-area {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 160px;
+}
+.prompt-area > .empty { margin: auto; padding: 0 16px; }
+
+/* The prompt, formatted from its Markdown. */
+.prompt-rendered {
+  flex: 1 1 auto;
+  /* Room on the right for the copy icon over the first line. */
+  padding-inline-end: 36px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.prompt-rendered:focus-visible { outline: 2px solid #c15f3c; outline-offset: 4px; border-radius: 4px; }
+
+/* Copy shows as an icon once the pointer or focus is on the prompt; two overlapping sheets drawn
+   in CSS, a check mark once copied. */
+button.copy-icon {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: #696861;
+  background-color: #faf9f5;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.prompt-area:is(:hover, :focus-within) button.copy-icon, button.copy-icon.copied { opacity: 1; }
+@media (hover: none) { button.copy-icon { opacity: 1; } }
+button.copy-icon:disabled { display: none; }
+button.copy-icon::before, button.copy-icon::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+button.copy-icon::before { top: 8px; left: 9px; }
+button.copy-icon::after { top: 11px; left: 12px; background-color: inherit; }
+button.copy-icon.copied { color: #b8552e; }
+button.copy-icon.copied::before {
+  top: 9px;
+  left: 12px;
+  width: 5px;
+  height: 10px;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+button.copy-icon.copied::after { display: none; }
+.prompt-rendered :is(p, ul, ol, blockquote, pre) { margin: 0 0 8px; }
+.prompt-rendered > :last-child, .prompt-rendered blockquote > :last-child { margin-bottom: 0; }
+.prompt-rendered p { white-space: pre-wrap; }
+.prompt-rendered .md-heading { margin: 12px 0 6px; font-weight: 600; }
+.prompt-rendered .md-heading:first-child { margin-top: 0; }
+.prompt-rendered .md-h1 { font-size: 15px; }
+.prompt-rendered .md-h2, .prompt-rendered .md-h3 { font-size: 13px; }
+.prompt-rendered :is(ul, ol) { padding-inline-start: 18px; }
+.prompt-rendered :is(ul, ol) :is(ul, ol) { margin: 2px 0 0; }
+.prompt-rendered li + li { margin-top: 2px; }
+.prompt-rendered code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: #f0eee6;
+  font: 11.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.prompt-rendered pre { padding: 8px 10px; overflow: auto; border-radius: 6px; background-color: #f0eee6; }
+.prompt-rendered pre code { padding: 0; background: none; white-space: pre; }
+.prompt-rendered blockquote { padding-inline-start: 10px; border-left: 2px solid #dedcd1; color: #3d3d3a; }
 
 @media (prefers-color-scheme: dark) {
   .hint, .panel-header, .panel-footer, .element + .element, .items li + li { border-color: #3e3e38; }
   .panel-header, .panel-footer { background-color: #262624; }
-  h3, button.item::after, .item-detail, .draft-preview summary { color: #a6a39a; }
+  h3, .section-title, button.item::after, .item-detail { color: #a6a39a; }
+  .form-elements .actions button { background-color: #33332f; }
+  .form-elements .actions button:hover:enabled { background-color: #3e3e38; }
+  button.copy-icon { color: #a6a39a; background-color: #262624; }
+  button.copy-icon.copied { color: #d97757; }
+  .prompt-rendered:focus-visible { outline-color: #d97757; }
+  .prompt-rendered :is(code, pre) { background-color: #33332f; }
+  .prompt-rendered pre code { background: none; }
+  .prompt-rendered blockquote { border-color: #4a4943; color: #d6d4cc; }
   .elements, .items, .undo:not([hidden]) { background-color: #1f1e1d; }
   .element:is(:hover, :focus-within), .items li:hover { background-color: #33332f; }
   .items li:has(input:checked) { background-color: #3a2a24; }
@@ -285,7 +371,6 @@ textarea.prompt { font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
 
 @media (max-width: 420px) {
   .bar-actions > button { padding-inline: 8px; }
-  .template-controls label { flex-basis: 100%; }
 }
 `;
 import theme from "../ui/theme.css?inline";
