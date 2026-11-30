@@ -1,4 +1,5 @@
 import type { Build } from "./build.ts";
+import { hasFocus } from "./has-focus.ts";
 import type { ListActions, ListModel, ListRow } from "./panel-model.ts";
 
 // The items of this page in the panel, by number; a row opens its item in the form (P-MARK-3).
@@ -65,21 +66,19 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     attributes: { type: "button" },
     onClick: () => actions.close(),
   });
+  const restore = build("button", {
+    text: "Вернуть",
+    attributes: { type: "button" },
+    onClick: () => {
+      close.focus();
+      actions.undoDelete();
+    },
+  });
   // The bar is hidden under the open panel, so a deletion from here is restored from here.
   const undo = build("div", {
     className: "undo",
     attributes: { role: "status" },
-    children: [
-      build("span", { text: "Комментарий удалён." }),
-      build("button", {
-        text: "Вернуть",
-        attributes: { type: "button" },
-        onClick: () => {
-          close.focus();
-          actions.undoDelete();
-        },
-      }),
-    ],
+    children: [build("span", { text: "Комментарий удалён." }), restore],
   });
 
   function showSelection(): void {
@@ -167,6 +166,8 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     items.hidden = !hasItems;
     prompt.disabled = !hasItems;
     showSelection();
+    // Restore expires on its own; focus must not fall out of the dialog with it.
+    if (!model.undoAvailable && hasFocus(restore)) close.focus();
     undo.hidden = !model.undoAvailable;
     notice.textContent = [
       model.readFailed ? "Не удалось загрузить комментарии." : "",

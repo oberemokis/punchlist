@@ -5,7 +5,7 @@ import { liveElementOf } from "./live-element.ts";
 // An element takes up room on the page. A hidden one (display: none, a closed menu) still
 // resolves by its fingerprint but has an empty box, and a marker for it would sit at the top
 // left corner of the viewport.
-function isShown(element: Element): boolean {
+export function isShown(element: Element): boolean {
   const rect = element.getBoundingClientRect();
   return rect.width > 0 || rect.height > 0;
 }

@@ -2,6 +2,7 @@ import { PICK_LIMIT } from "@punchlist/core";
 
 import type { Build } from "./build.ts";
 import { commentCount } from "./comment-count.ts";
+import { hasFocus } from "./has-focus.ts";
 import { keyChipsOf } from "./key-chips.ts";
 import type { ShortcutLabels } from "./shortcut-labels.ts";
 
@@ -149,7 +150,10 @@ export function createBarView(
     list.disabled = !next.listAvailable;
     copy.hidden = next.picking;
     copy.disabled = next.count === 0 || next.stale;
-    undo.hidden = next.picking || !next.undoAvailable;
+    const undoHidden = next.picking || !next.undoAvailable;
+    // Restore expires on its own; focus must not fall out of the bar with it.
+    if (undoHidden && hasFocus(undo)) (pick.disabled ? brand : pick).focus();
+    undo.hidden = undoHidden;
     undo.disabled = next.stale;
   }
 

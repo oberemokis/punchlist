@@ -1,3 +1,4 @@
+import { isShown } from "./item-elements.ts";
 import type { Marker, MarkersView } from "./markers-view.ts";
 
 interface MarkersSetup {
@@ -41,8 +42,10 @@ export function followMarkers({ window, host, view, markers }: MarkersSetup): Ma
     view.show(resolved.map((marker) => ({ ...marker, elements: connected(marker) })));
   }
 
+  // Elements resolved earlier can be removed or hidden between two resolutions without a change
+  // the observer sees (a :hover menu closing), so every frame drops the ones without a box.
   function connected(marker: Marker): readonly Element[] {
-    return marker.elements.filter((element) => element.isConnected);
+    return marker.elements.filter((element) => element.isConnected && isShown(element));
   }
 
   function relayout(): void {
