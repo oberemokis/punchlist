@@ -18,6 +18,9 @@ export interface MarkersView {
   show(markers: readonly Marker[]): void;
 }
 
+// Half the badge with its ring, so a badge centered on a corner at the viewport edge stays visible.
+const BADGE_ROOM = 12;
+
 interface Drawn {
   readonly badge: HTMLButtonElement;
   readonly outlines: HTMLElement;
@@ -54,9 +57,16 @@ export function createMarkersView(build: Build, actions: MarkerActions): Markers
       const { badge, outlines } = drawnOf(marker);
       badge.textContent = String(marker.number);
       badge.setAttribute("aria-label", `Открыть комментарий ${marker.number}`);
+      // The top right corner, like the check mark of a picked element, where it covers less of the
+      // element's own text. It is pulled inside the viewport so a full-width element keeps its
+      // badge, but never past the element itself: one scrolled out of view takes its badge along
+      // instead of pinning it over the page.
       const bounds = first.getBoundingClientRect();
-      badge.style.left = `${bounds.left}px`;
-      badge.style.top = `${bounds.top}px`;
+      const viewportWidth = root.ownerDocument.documentElement.clientWidth;
+      const left = Math.max(Math.min(bounds.right, viewportWidth - BADGE_ROOM), bounds.left);
+      const top = Math.min(Math.max(bounds.top, BADGE_ROOM), bounds.bottom);
+      badge.style.left = `${left}px`;
+      badge.style.top = `${top}px`;
 
       const boxes = marker.elements.map((element) => {
         const box = build("div", { className: "box marker" });

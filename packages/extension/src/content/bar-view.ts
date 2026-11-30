@@ -2,6 +2,7 @@ import { PICK_LIMIT } from "@punchlist/core";
 
 import type { Build } from "./build.ts";
 import { commentCount } from "./comment-count.ts";
+import { keyChipsOf } from "./key-chips.ts";
 import type { ShortcutLabels } from "./shortcut-labels.ts";
 
 // The bar at the bottom of the page (P-ACT-5): the name, the comment count of this page, the hint
@@ -136,7 +137,8 @@ export function createBarView(
     brand.setAttribute("aria-expanded", String(!folded));
     brand.title = folded ? "Развернуть панель" : "Свернуть панель";
     count.textContent = commentCount(next.count);
-    hint.textContent = hintOf(next, keys);
+    const hintText = hintOf(next, keys);
+    if (hint.textContent !== hintText) hint.replaceChildren(...keyChipsOf(build, hintText));
 
     pick.textContent = next.picking ? "Отмена" : "Выбрать";
     pick.classList.toggle("primary", !next.picking);

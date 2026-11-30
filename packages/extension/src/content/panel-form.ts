@@ -3,6 +3,7 @@ import { PICK_LIMIT, type Notice } from "@punchlist/core";
 import type { Build } from "./build.ts";
 import type { FormActions, FormModel, PickedRow } from "./panel-model.ts";
 import type { PromptBody } from "./panel-prompt.ts";
+import { keyChipsOf } from "./key-chips.ts";
 import type { ShortcutLabels } from "./shortcut-labels.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
@@ -129,14 +130,15 @@ export function buildForm({
     className: "elements",
     children: model.rows.map((row) => elementRow(build, row, actions)),
   });
+  // The save button announces its shortcut through aria-keyshortcuts; the chip is visual only and
+  // stays out of the field's accessible name.
+  const shortcut = build("span", { className: "shortcut", attributes: { "aria-hidden": "true" } });
+  shortcut.append(...keyChipsOf(build, `${keys.save} — сохранить`));
   const label = build("label", {
     children: [
       build("span", {
         className: "field-label",
-        children: [
-          build("span", { text: "Что сделать" }),
-          build("span", { className: "shortcut", text: `${keys.save} — сохранить` }),
-        ],
+        children: [build("span", { text: "Что сделать" }), shortcut],
       }),
       field,
     ],

@@ -3,40 +3,40 @@
 }
 
 /* The overlay uses literal colors: a page can register custom properties
-   for the entire document, including descendants of a shadow host. */
+   for the entire document, including descendants of a shadow host.
+   One warm neutral palette with a single clay accent; secondary text,
+   hairlines and fills are shades of the same neutral. */
 .bar,
 .panel {
-  color: #18181b;
-  background-color: #fff;
-  border: 1px solid #e4e4e7;
-  border-radius: 16px;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.14);
+  color: #141413;
+  background-color: #faf9f5;
+  border: 1px solid #e8e6dc;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px rgb(20 20 19 / 0.06),
+    0 12px 32px rgb(20 20 19 / 0.12);
 }
 
 body {
-  color: #18181b;
-  background-color: #fff;
-}
-
-.items li:has(input:checked) {
-  background-color: #f5f3ff;
+  color: #141413;
+  background-color: #faf9f5;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  gap: 8px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .brand::before {
   content: "";
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
-  background-color: #7c3aed;
+  background-color: #b8552e;
 }
 
 * {
@@ -51,36 +51,41 @@ input,
 textarea,
 select {
   font: inherit;
+  font-weight: 400;
   color: inherit;
 }
 
-:is(button, input[type="text"], select, textarea) {
+:is(button, input[type="text"], select) {
+  min-height: 32px;
   border-radius: 8px;
-  padding: 7px 11px;
-  min-height: 36px;
+  padding: 5px 10px;
+}
+textarea {
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 
 button {
   border: 0;
   background-color: transparent;
   cursor: pointer;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 button:where(:not(.primary)):hover:enabled {
-  background-color: #f4f4f5;
+  background-color: #f0eee6;
 }
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 button.primary {
-  background-color: #18181b;
-  color: #fafafa;
+  background-color: #b8552e;
+  color: #ffffff;
 }
 button.primary:hover:enabled {
-  opacity: 0.88;
+  background-color: #a14a28;
 }
 button.danger {
   color: #b42318;
@@ -94,16 +99,22 @@ button.remove {
   height: 32px;
   min-height: 32px;
   padding: 0;
-  font-size: 19px;
+  font-size: 18px;
+  color: #696861;
 }
 
-:is(button, input, select, textarea):focus-visible {
-  outline: 2px solid #71717a;
+:is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #c15f3c;
   outline-offset: 2px;
+}
+:is(input[type="text"], select, textarea):focus-visible {
+  outline-width: 1px;
+  outline-offset: 0;
+  border-color: #c15f3c;
 }
 
 input[type="checkbox"] {
-  accent-color: #18181b;
+  accent-color: #b8552e;
   width: 16px;
   height: 16px;
   margin: 0;
@@ -113,8 +124,8 @@ select,
 textarea {
   width: 100%;
   min-width: 0;
-  border: 1px solid #d4d4d8;
-  background-color: #fff;
+  border: 1px solid #dedcd1;
+  background-color: #ffffff;
 }
 textarea {
   resize: vertical;
@@ -124,7 +135,7 @@ textarea {
 label {
   display: grid;
   gap: 6px;
-  font-weight: 550;
+  font-weight: 500;
   min-width: 0;
 }
 label.checkbox-label {
@@ -137,14 +148,32 @@ label.checkbox-label {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid #dedcd1;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #141413;
+  font:
+    500 10.5px/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  text-align: center;
+}
+
 .muted,
 .empty,
 .count,
 .hint,
 .item-page,
 .element-selector,
-.history-controls {
-  color: #62626a;
+.history-controls,
+.shortcut {
+  color: #696861;
 }
 .notice {
   margin: 0;
@@ -154,45 +183,47 @@ label.checkbox-label {
   display: none;
 }
 .notice.muted {
-  color: #62626a;
+  color: #696861;
 }
 
 @media (prefers-color-scheme: dark) {
   .bar,
   .panel {
-    color: #fafafa;
-    background-color: #18181b;
-    border-color: #3f3f46;
-    box-shadow: 0 12px 36px rgb(0 0 0 / 0.45);
-  }
-
-  .items li:has(input:checked) {
-    background-color: #2c2142;
+    color: #faf9f5;
+    background-color: #262624;
+    border-color: #3e3e38;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 16px 40px rgb(0 0 0 / 0.45);
   }
 
   .brand::before {
-    background-color: #a78bfa;
+    background-color: #d97757;
   }
 
   body {
-    color: #fafafa;
-    background-color: #18181b;
+    color: #faf9f5;
+    background-color: #262624;
   }
 
   input[type="text"],
   select,
   textarea {
-    border-color: #52525b;
-    background-color: #18181b;
+    border-color: #4a4943;
+    background-color: #1f1e1d;
   }
 
   button:where(:not(.primary)):hover:enabled {
-    background-color: #27272a;
+    background-color: #33332f;
   }
 
   button.primary {
-    background-color: #fafafa;
-    color: #18181b;
+    background-color: #d97757;
+    color: #141413;
+  }
+
+  button.primary:hover:enabled {
+    background-color: #e08a6d;
   }
 
   button.danger,
@@ -200,12 +231,27 @@ label.checkbox-label {
     color: #fba7a0;
   }
 
-  :is(button, input, select, textarea):focus-visible {
-    outline-color: #a1a1aa;
+  button.close,
+  button.remove {
+    color: #a6a39a;
+  }
+
+  :is(button, input, select, textarea, summary):focus-visible {
+    outline-color: #d97757;
+  }
+
+  :is(input[type="text"], select, textarea):focus-visible {
+    border-color: #d97757;
   }
 
   input[type="checkbox"] {
-    accent-color: #fafafa;
+    accent-color: #d97757;
+  }
+
+  kbd {
+    border-color: #4a4943;
+    background-color: #1f1e1d;
+    color: #faf9f5;
   }
 
   .muted,
@@ -215,7 +261,8 @@ label.checkbox-label {
   .item-page,
   .element-selector,
   .history-controls,
+  .shortcut,
   .notice.muted {
-    color: #b4b4bc;
+    color: #a6a39a;
   }
 }

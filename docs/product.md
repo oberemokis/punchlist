@@ -45,7 +45,7 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
    - Drag without Shift draws a marquee. On release it picks the visible elements that lie entirely inside it, keeps only the outermost of nested ones, and stops at 30.
    - Releasing Shift after a selection change opens the comment form. If the last element was removed from a draft, the form opens without elements and saving is disabled. A new selection with no elements stays in picking. A marquee opens the form immediately on release.
 5. A pointer that moves less than 8 CSS pixels between press and release is a click; more is a drag. The `click` the browser fires after a drag is ignored.
-6. Picked elements without a comment yet are drawn with a round check-mark badge and a stronger outline than commented ones. Hover, picked elements and markers share one violet accent.
+6. Picked elements without a comment yet are drawn with a round check-mark badge and a stronger outline than commented ones. Hover, picked elements and markers share the terracotta accent of the interface; the numbered badge of a marker sits on the top right corner of its first element.
 7. Text selection, native drag and drop and context menus of the page do not trigger while picking.
 
 ## Comment form (P-FORM)
@@ -55,7 +55,7 @@ Out of scope for now, each with a reason in [decisions.md](decisions.md#open-que
 3. Editing an existing item shows "Delete". Saves and deletes do not overwrite changes from another tab. A draft stays tied to the page where it was started; if a single-page app changes routes while the form is open, the user can discard the draft or return to the original page to save it. A prompt closes when its page changes.
 4. The form can open above an app's own modal dialog. Its focus guard runs before listeners further down the event path, but an earlier capture listener on `window` can still act first. See [decisions.md](decisions.md#d13-the-form-the-item-list-and-the-prompt-live-in-the-page-overlay).
 5. The panel uses a closed shadow root. The page's capture-phase listeners can still observe keyboard events, so the panel is not for secret text.
-6. The toolbar, panel and template editor use a shadcn/ui-inspired visual style with neutral surfaces, a filled primary action, borderless secondary actions, keyboard focus rings, and light and dark palettes. The panel is docked to the right edge above a nearly transparent backdrop so that the page stays visible; on narrow viewports it is centered.
+6. The toolbar, panel and template editor use a calm, symmetric visual style: warm neutral surfaces, one terracotta accent for the filled primary action, borderless secondary actions, hairline dividers instead of boxes, equal control heights and paddings, keys in hints shown as small key chips, keyboard focus rings, and light and dark palettes. The toolbar keeps its controls on one row and its hint on a second row below a divider; on narrow viewports the name and count take their own row. The panel keeps its title and its actions pinned to the top and bottom while its content scrolls. The panel is docked to the right edge above a nearly transparent backdrop so that the page stays visible; on narrow viewports it is centered.
 
 ## Markers (P-MARK)
 

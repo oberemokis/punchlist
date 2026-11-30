@@ -59,7 +59,9 @@ describe("the bar while picking", () => {
 
     const done = button("Готово · 2");
     expect(done.hidden).toBe(false);
-    expect(hint()).toContain("Esc — отмена");
+    expect(hint()).toBe("Shift+клик — ещё элемент · Esc — отмена");
+    const chips = [...shadow().querySelectorAll(".hint kbd")].map((chip) => chip.textContent);
+    expect(chips).toEqual(["Shift", "Esc"]);
     done.click();
 
     expect(panel().open).toBe(true);
@@ -202,10 +204,18 @@ describe("undoing a deletion from the list", () => {
 });
 
 // happy-dom lays nothing out, so a page element gets a box of its own to count as shown.
-function shownPageButton(): HTMLElement {
+function shownPageButton(bounds = new DOMRect(40, 60, 120, 32)): HTMLElement {
   const target = pageButton();
-  vi.spyOn(target, "getBoundingClientRect").mockReturnValue(new DOMRect(40, 60, 120, 32));
+  vi.spyOn(target, "getBoundingClientRect").mockReturnValue(bounds);
   return target;
+}
+
+async function badgeTopOver(bounds: DOMRect): Promise<string | undefined> {
+  shownPageButton(bounds);
+  start(fakePorts(storeWithItem("Текст", [PAY_RECORD]))).command("activate");
+  await settle();
+  await expect.poll(() => shadow().querySelector(".marker-badge")).not.toBeNull();
+  return shadow().querySelector<HTMLElement>(".marker-badge")?.style.top;
 }
 
 describe("markers of saved items", () => {
@@ -222,6 +232,14 @@ describe("markers of saved items", () => {
 
     expect(panel().open).toBe(true);
     expect(field().value).toBe("Текст");
+  });
+
+  it("pulls the badge of an element at the top edge into view", async () => {
+    expect(await badgeTopOver(new DOMRect(40, 0, 120, 32))).toBe("12px");
+  });
+
+  it("lets the badge leave with an element scrolled above the viewport", async () => {
+    expect(await badgeTopOver(new DOMRect(40, -200, 120, 32))).toBe("-168px");
   });
 
   it("marks a list row whose elements are not on the page", async () => {

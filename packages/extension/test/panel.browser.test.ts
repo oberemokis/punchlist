@@ -131,11 +131,12 @@ describe("the panel in a real engine", () => {
     const field = await pickAndWrite(target, "");
     const dialog = part<HTMLDialogElement>("dialog");
     const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const surface = dark ? "rgb(24, 24, 27)" : "rgb(255, 255, 255)";
-    const text = dark ? "rgb(250, 250, 250)" : "rgb(24, 24, 27)";
+    const surface = dark ? "rgb(38, 38, 36)" : "rgb(250, 249, 245)";
+    const fieldSurface = dark ? "rgb(31, 30, 29)" : "rgb(255, 255, 255)";
+    const text = dark ? "rgb(250, 249, 245)" : "rgb(20, 20, 19)";
 
     expect(getComputedStyle(dialog).backgroundColor).toBe(surface);
-    expect(getComputedStyle(field).backgroundColor).toBe(surface);
+    expect(getComputedStyle(field).backgroundColor).toBe(fieldSurface);
     expect(getComputedStyle(field).color).toBe(text);
   });
 
@@ -151,7 +152,7 @@ describe("the panel in a real engine", () => {
 
     const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     expect(getComputedStyle(primary).backgroundColor).toBe(
-      dark ? "rgb(250, 250, 250)" : "rgb(24, 24, 27)",
+      dark ? "rgb(224, 138, 109)" : "rgb(161, 74, 40)",
     );
   });
 
