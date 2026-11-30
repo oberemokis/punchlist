@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { createBarView, type BarActions } from "../src/content/bar-view.ts";
 import { builder } from "../src/content/build.ts";
+import { createMarkersView } from "../src/content/markers-view.ts";
 import { OVERLAY_CSS } from "../src/content/overlay-styles.ts";
 import type { FormModel, ListRow, PanelActions, PickedRow } from "../src/content/panel-model.ts";
 import { createPanelView } from "../src/content/panel-view.ts";
@@ -414,5 +415,26 @@ describe("overlay layout in a real engine", () => {
     expect(row.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       header.getBoundingClientRect().bottom - 1,
     );
+  });
+});
+
+describe("the color of a comment marker", () => {
+  it("stays under the pointer: the theme's button hover does not repaint the badge", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const target = document.createElement("div");
+    target.style.cssText = "position:fixed;left:200px;top:200px;width:120px;height:40px";
+    document.body.append(target);
+    const markers = createMarkersView(builder(document), { openItem: noop });
+    shadow.append(markers.root);
+    markers.show([{ id: "a", number: 2, elements: [target] }]);
+    const badge = shadow.querySelector<HTMLElement>(".marker-badge");
+    if (badge === null) throw new Error("No badge");
+    const resting = getComputedStyle(badge).backgroundColor;
+
+    await userEvent.hover(badge);
+
+    expect(resting).toBe("rgb(37, 99, 235)");
+    expect(getComputedStyle(badge).backgroundColor).toBe(resting);
   });
 });

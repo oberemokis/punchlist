@@ -1,4 +1,5 @@
 import type { Build } from "./build.ts";
+import { hueClassOf } from "./marker-hues.ts";
 import { placeOver } from "./place-over.ts";
 
 // Markers of the saved items of this page (P-MARK-1): an outline over every element that still
@@ -55,6 +56,8 @@ export function createMarkersView(build: Build, actions: MarkerActions): Markers
 
       shown.add(marker.id);
       const { badge, outlines } = drawnOf(marker);
+      const hue = hueClassOf(marker.number);
+      badge.className = `marker-badge ${hue}`;
       badge.textContent = String(marker.number);
       badge.setAttribute("aria-label", `Открыть комментарий ${marker.number}`);
       // The top right corner, like the check mark of a picked element, where it covers less of the
@@ -69,7 +72,7 @@ export function createMarkersView(build: Build, actions: MarkerActions): Markers
       badge.style.top = `${top}px`;
 
       const boxes = marker.elements.map((element) => {
-        const box = build("div", { className: "box marker" });
+        const box = build("div", { className: `box marker ${hue}` });
         placeOver(box, element);
         return box;
       });

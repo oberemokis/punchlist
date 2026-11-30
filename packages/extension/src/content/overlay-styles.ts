@@ -71,6 +71,7 @@ ${theme}
 .box.picked { outline: 2px solid #c15f3c; background: rgb(193 95 60 / 0.10); }
 .box.spot { outline: 2px solid #c15f3c; background: rgb(193 95 60 / 0.08); }
 .box.marker { outline: 1px dashed rgb(193 95 60 / 0.75); }
+${markerHueCss()}
 .box.picked::after, .marker-badge {
   display: inline-grid;
   place-items: center;
@@ -97,7 +98,7 @@ ${theme}
   transform: translate(-50%, -50%);
   pointer-events: auto;
 }
-button.marker-badge:hover:enabled { background: #a14a28; }
+button.marker-badge:hover:enabled { filter: brightness(0.85); }
 
 .label {
   position: absolute;
@@ -288,6 +289,15 @@ button.item:hover:enabled { background-color: transparent; }
 button.item:focus-visible { outline-offset: -2px; }
 .item-title, .item-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-title { font-weight: 500; }
+.item-title::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: #696861;
+}
 .item-detail { font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #696861; }
 .item-detail:empty { display: none; }
 .item-detail.missing { color: #b42318; }
@@ -405,3 +415,4 @@ button.copy-icon.copied::after { display: none; }
 }
 `;
 import theme from "../ui/theme.css?inline";
+import { markerHueCss } from "./marker-hues.ts";

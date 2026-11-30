@@ -1,5 +1,6 @@
 import type { Build } from "./build.ts";
 import { hasFocus } from "./has-focus.ts";
+import { hueClassOf } from "./marker-hues.ts";
 import type { ListActions, ListModel, ListRow } from "./panel-model.ts";
 
 // The items of this page in the panel, by number; a row opens its item in the form (P-MARK-3).
@@ -151,6 +152,8 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       },
     });
     const element = build("li", {
+      // The dot before the title has the color of the comment's marker on the page.
+      className: hueClassOf(row.number),
       children: [build("label", { className: "item-check", children: [check] }), button],
     });
     element.addEventListener("pointerenter", () => actions.spotlightItem(row.id));
@@ -196,6 +199,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       const entry = rows.get(row.id) ?? itemRow(row);
       rows.set(row.id, entry);
       const { element, title, detail, check } = entry;
+      element.className = hueClassOf(row.number);
       const label = `${row.number}. ${firstLine(row.comment)}`;
       if (title.textContent !== label) title.textContent = label;
       detail.textContent = row.found ? row.detail : `${row.detail} · не найден на странице`;
