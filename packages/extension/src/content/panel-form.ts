@@ -3,6 +3,7 @@ import { PICK_LIMIT, type Notice } from "@punchlist/core";
 import type { Build } from "./build.ts";
 import type { FormActions, FormModel, PickedRow } from "./panel-model.ts";
 import type { PromptBody } from "./panel-prompt.ts";
+import { fadeScrollEdges } from "./scroll-fade.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
 // The form of one item (P-FORM-1 to P-FORM-3): the picked elements, the "What to change" field
@@ -123,6 +124,7 @@ export function buildForm({
     className: "elements",
     children: model.rows.map((row) => elementRow(build, row, actions)),
   });
+  const refreshFade = fadeScrollEdges(elements);
   const label = build("label", {
     children: [build("span", { className: "section-title", text: "Что сделать" }), field],
   });
@@ -179,6 +181,7 @@ export function buildForm({
     add.disabled = !editable;
     remove.disabled = !editable;
     for (const button of elements.querySelectorAll("button")) button.disabled = next.saving;
+    refreshFade();
   }
 
   update(model);

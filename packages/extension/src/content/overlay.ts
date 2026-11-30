@@ -99,7 +99,10 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       templatesFailed = true;
       render();
     },
-    picked: () => targets.liveElements(state.mode === "picking" ? state.picked : []),
+    picked: () =>
+      targets.liveElements(
+        state.mode === "picking" || state.mode === "editing" ? state.picked : [],
+      ),
     markers: () =>
       pageItems().map((item) => ({
         id: item.id,
@@ -340,6 +343,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       picking: state.mode === "picking",
       panelOpen,
       markers: state.mode === "idle",
+      outlines: state.mode === "editing",
     });
     render();
   }

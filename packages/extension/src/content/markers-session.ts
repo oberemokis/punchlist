@@ -1,3 +1,4 @@
+import { concernsPage } from "./concerns-page.ts";
 import { isShown } from "./item-elements.ts";
 import type { Marker, MarkersView } from "./markers-view.ts";
 
@@ -13,15 +14,6 @@ export interface MarkerFollower {
   // The items or the page changed: resolve the elements again.
   refresh(): void;
   stop(): void;
-}
-
-// A changed attribute of the overlay host, or the host itself coming and going, is no page change.
-function concernsPage(record: MutationRecord, host: Element): boolean {
-  if (record.target === host) return false;
-  if (record.type !== "childList") return true;
-
-  const changed = [...record.addedNodes, ...record.removedNodes];
-  return changed.length === 0 || changed.some((node) => node !== host);
 }
 
 // Keeps the markers over their elements (P-MARK-3). Elements are resolved again after the page

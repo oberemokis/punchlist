@@ -170,10 +170,11 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
       build("span", { className: "select", children: [template] }),
     ],
   });
-  // The area takes the rest of the panel's height; the copy icon shows over the text on hover.
+  // The area takes the rest of the panel's height; the copy icon sits above the text, which
+  // scrolls on its own.
   const area = build("div", {
     className: "prompt-area",
-    children: [empty, rendered, text, copyButton],
+    children: [copyButton, empty, rendered, text],
   });
   const root = inForm
     ? build("div", {

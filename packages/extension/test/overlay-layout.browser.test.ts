@@ -4,13 +4,17 @@ import { page } from "vitest/browser";
 import { createBarView, type BarActions } from "../src/content/bar-view.ts";
 import { builder } from "../src/content/build.ts";
 import { OVERLAY_CSS } from "../src/content/overlay-styles.ts";
-import type { ListRow, PanelActions } from "../src/content/panel-model.ts";
+import type { FormModel, ListRow, PanelActions, PickedRow } from "../src/content/panel-model.ts";
 import { createPanelView } from "../src/content/panel-view.ts";
 
 // Layout of the bar and the panel in real engines (D17, layer 3): happy-dom lays nothing out.
 
 const WIDE = { width: 1100, height: 700 };
 const SINGLE_LINE_HEIGHT = 40;
+// Padding of the bar plus its one pixel border.
+const BAR_PADDING = 9;
+// Five cards of 48px and four gaps of 8px.
+const FIVE_CARDS_HEIGHT = 272;
 
 function noop(): undefined {
   return undefined;
@@ -85,6 +89,39 @@ async function focusAndScroll(element: HTMLElement): Promise<void> {
   await nextFrame();
 }
 
+function elementRowsOf(count: number): PickedRow[] {
+  return Array.from({ length: count }, (_unused, index) => ({
+    target: index,
+    tag: "button",
+    text: `Кнопка ${index + 1}`,
+    selector: `#button-${index}`,
+  }));
+}
+
+function formOf(count: number, lineCount: number): FormModel {
+  const lines = Array.from({ length: lineCount }, (_unused, index) => `- Строка ${index}`);
+  const text = `# Заголовок\n\n${lines.join("\n")}`;
+
+  return {
+    kind: "form",
+    stored: false,
+    rows: elementRowsOf(count),
+    comment: "Сделать заметнее",
+    saving: false,
+    pageMoved: false,
+    owner: "https://shop.test/orders",
+    notice: "none",
+    prompt: {
+      kind: "draft-prompt",
+      text,
+      templates: [],
+      templatesFailed: false,
+      task: "",
+      context: text,
+    },
+  };
+}
+
 function rowsOf(count: number): ListRow[] {
   return Array.from({ length: count }, (_unused, index) => ({
     id: `item-${index}`,
@@ -125,19 +162,23 @@ describe("overlay layout in a real engine", () => {
     expect(bar.root.scrollWidth).toBeLessThanOrEqual(bar.root.clientWidth);
   });
 
-  it("keeps the close button in place when Restore comes and goes", async () => {
+  it("makes the bar exactly as wide as its content", async () => {
     await page.viewport(WIDE.width, WIDE.height);
     const shadow = mountStyled();
     const bar = createBarView(builder(document), BAR_ACTIONS);
     shadow.append(bar.root);
     const close = bar.root.querySelector<HTMLElement>(".close");
-    if (close === null) throw new Error("The bar has no close button");
+    const first = bar.root.querySelector<HTMLElement>(".bar-actions > button:not([hidden])");
+    if (close === null || first === null) throw new Error("The bar did not render");
 
-    bar.show({ ...IDLE, undoAvailable: true });
-    const withRestore = close.getBoundingClientRect().left;
-    bar.show(IDLE);
+    for (const model of [IDLE, { ...IDLE, undoAvailable: true }]) {
+      bar.show(model);
+      const bounds = bar.root.getBoundingClientRect();
+      const firstLeft = bar.root.querySelector<HTMLElement>(".bar-actions > button:not([hidden])");
 
-    expect(close.getBoundingClientRect().left).toBe(withRestore);
+      expect(firstLeft?.getBoundingClientRect().left).toBeCloseTo(bounds.left + BAR_PADDING, 0);
+      expect(close.getBoundingClientRect().right).toBeCloseTo(bounds.right - BAR_PADDING, 0);
+    }
   });
 
   it("keeps an empty status line in the accessibility tree without taking room", async () => {
@@ -193,6 +234,152 @@ describe("overlay layout in a real engine", () => {
       expect(bar.root.scrollWidth).toBeLessThanOrEqual(bar.root.clientWidth);
     },
   );
+
+  it("scrolls only the prompt text, across the whole width, under the copy icon", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    const lines = Array.from({ length: 200 }, (_, index) => `- Строка ${index}`);
+    panel.show({
+      kind: "prompt",
+      text: `# Заголовок\n\n${lines.join("\n")}`,
+      templates: [],
+      templatesFailed: false,
+    });
+
+    const rendered = panel.root.querySelector<HTMLElement>(".prompt-rendered");
+    const copy = panel.root.querySelector<HTMLElement>("button.copy-icon");
+    if (rendered === null || copy === null) throw new Error("The prompt did not render");
+    const area = rendered.parentElement;
+    if (area === null) throw new Error("The prompt has no area");
+
+    expect(panel.root.scrollHeight).toBeLessThanOrEqual(panel.root.clientHeight);
+    expect(rendered.scrollHeight).toBeGreaterThan(rendered.clientHeight);
+    expect(copy.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      rendered.getBoundingClientRect().top,
+    );
+    expect(rendered.getBoundingClientRect().width).toBeCloseTo(
+      area.getBoundingClientRect().width,
+      0,
+    );
+  });
+
+  it("shows at most five element cards, apart from each other, and fades the hidden edge", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    panel.show(formOf(8, 3));
+    // A resize observer reports after the frame callbacks of the frame the panel opened in.
+    await nextFrame();
+    await nextFrame();
+
+    const list = panel.root.querySelector<HTMLElement>(".elements");
+    if (list === null) throw new Error("The form has no element list");
+    const [first, second] = list.querySelectorAll<HTMLElement>(".element");
+    if (first === undefined || second === undefined) throw new Error("The cards did not render");
+
+    expect(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom).toBe(8);
+    expect(list.clientHeight).toBe(FIVE_CARDS_HEIGHT);
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    expect(list.classList.contains("fade-bottom")).toBe(true);
+    expect(list.classList.contains("fade-top")).toBe(false);
+
+    list.scrollTop = list.scrollHeight;
+    await nextFrame();
+    await nextFrame();
+
+    expect(list.classList.contains("fade-top")).toBe(true);
+    expect(list.classList.contains("fade-bottom")).toBe(false);
+  });
+
+  it("does not scroll or fade a list of up to five element cards", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    panel.show(formOf(5, 3));
+    await nextFrame();
+
+    const list = panel.root.querySelector<HTMLElement>(".elements");
+    if (list === null) throw new Error("The form has no element list");
+
+    expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+    expect(list.classList.contains("fade-top")).toBe(false);
+    expect(list.classList.contains("fade-bottom")).toBe(false);
+  });
+
+  it.each([1, 3])(
+    "keeps a long prompt inside its own area in a form with %i elements",
+    async (count) => {
+      await page.viewport(WIDE.width, WIDE.height);
+      const shadow = mountStyled();
+      const panel = createPanelView(builder(document), PANEL_ACTIONS);
+      shadow.append(panel.root);
+      panel.show(formOf(count, 3));
+      const form = panel.root.querySelector<HTMLElement>("form");
+      if (form === null) throw new Error("The panel has no form");
+      const shortHeight = form.getBoundingClientRect().height;
+
+      panel.show(formOf(count, 400));
+      const rendered = panel.root.querySelector<HTMLElement>(".prompt-rendered");
+      const area = rendered?.parentElement;
+      const footer = panel.root.querySelector<HTMLElement>(".panel-footer");
+      if (rendered === null || !area || footer === null) throw new Error("The form did not render");
+
+      expect(form.getBoundingClientRect().height).toBe(shortHeight);
+      expect(rendered.scrollHeight).toBeGreaterThan(rendered.clientHeight);
+      // When the view does not fit, the panel scrolls; at its end the footer is below the prompt.
+      panel.root.scrollTop = panel.root.scrollHeight;
+      expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        area.getBoundingClientRect().bottom,
+      );
+    },
+  );
+
+  it("keeps the prompt above the footer on a narrow viewport", async () => {
+    await page.viewport(380, WIDE.height);
+    await nextFrame();
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    panel.show(formOf(2, 400));
+
+    const rendered = panel.root.querySelector<HTMLElement>(".prompt-rendered");
+    const area = rendered?.parentElement;
+    const footer = panel.root.querySelector<HTMLElement>(".panel-footer");
+    if (rendered === null || !area || footer === null) throw new Error("The form did not render");
+
+    panel.root.scrollTop = panel.root.scrollHeight;
+
+    expect(area.getBoundingClientRect().height).toBeGreaterThanOrEqual(240);
+    expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      area.getBoundingClientRect().bottom,
+    );
+  });
+
+  it("keeps the prompt view above its footer on a short viewport", async () => {
+    await page.viewport(WIDE.width, 480);
+    await nextFrame();
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    panel.show({
+      kind: "prompt",
+      text: formOf(1, 400).prompt.text,
+      templates: [],
+      templatesFailed: false,
+    });
+
+    const area = panel.root.querySelector<HTMLElement>(".prompt-area");
+    const footer = panel.root.querySelector<HTMLElement>(".panel-footer");
+    if (area === null || footer === null) throw new Error("The prompt did not render");
+
+    expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      area.getBoundingClientRect().bottom,
+    );
+  });
 
   it("keeps a focused list row clear of the pinned footer", async () => {
     await page.viewport(WIDE.width, WIDE.height);

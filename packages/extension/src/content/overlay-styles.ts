@@ -21,14 +21,12 @@ ${theme}
   bottom: max(16px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: grid;
-  /* The bar is as wide as its buttons, but never narrower than its usual states need, so a
-     button that comes or goes does not move the close button. Without room, the buttons wrap
-     onto another row, still followed by the close button; labels never break. */
+  /* The bar is exactly as wide as its buttons. Without room, the buttons wrap onto another row,
+     still followed by the close button; labels never break. */
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px 4px;
   width: max-content;
-  min-width: min(440px, calc(100% - 24px));
   max-width: calc(100% - 24px);
   padding: 8px;
   pointer-events: auto;
@@ -182,7 +180,7 @@ p { margin: 0; }
 /* Filled from the start, so it reads as a button before the pointer reaches it. */
 .form-elements .actions button { background-color: #f0eee6; }
 .form-elements .actions button:hover:enabled { background-color: #e8e6dc; }
-.elements, .items {
+.items {
   display: grid;
   margin: 0;
   padding: 0;
@@ -191,13 +189,43 @@ p { margin: 0; }
   background-color: #f5f4ef;
   overflow: hidden;
 }
-.element + .element, .items li + li { border-top: 1px solid #e8e6dc; }
+.items li + li { border-top: 1px solid #e8e6dc; }
+
+/* Each picked element is a card of its own. Five cards fit (five cards of 48px and four gaps of
+   8px); more scroll inside the list, and the edge with more cards behind it fades out. */
+.elements {
+  display: grid;
+  gap: 8px;
+  max-height: 272px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  /* A focused card must not rest under a fading edge. */
+  scroll-padding-block: 24px;
+}
+.elements.fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 24px);
+}
+.elements.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+}
+.elements.fade-top.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
 .element {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 8px;
-  padding: 6px 4px 6px 12px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 4px 0 12px;
+  border-radius: 8px;
+  background-color: #f5f4ef;
   overflow-wrap: anywhere;
 }
 .element:is(:hover, :focus-within) { background-color: #f0eee6; }
@@ -264,45 +292,46 @@ button.item:focus-visible { outline-offset: -2px; }
 .item-detail:empty { display: none; }
 .item-detail.missing { color: #b42318; }
 textarea.prompt { max-height: 240px; font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
-/* The prompt takes the height left in its view, with no frame of its own. */
-.draft-prompt { display: flex; flex: 1 1 auto; flex-direction: column; gap: 16px; }
+/* The prompt takes the height left in its view, with no frame of its own. Its flex basis is 0, so
+   a long text never makes the view taller: the text scrolls inside the area instead, while the
+   area's own minimum keeps it from collapsing under the pinned footer. */
+.draft-prompt { display: flex; flex: 1 1 0; flex-direction: column; gap: 16px; }
 .prompt-area {
-  position: relative;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 8px;
   min-height: 160px;
 }
 .prompt-area > .empty { margin: auto; padding: 0 16px; }
 
-/* The prompt, formatted from its Markdown. */
+/* The prompt, formatted from its Markdown, across the whole width. */
 .prompt-rendered {
-  flex: 1 1 auto;
-  /* Room on the right for the copy icon over the first line. */
-  padding-inline-end: 36px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 4px;
   font-size: 13px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.prompt-rendered:focus-visible { outline: 2px solid #c15f3c; outline-offset: 4px; border-radius: 4px; }
+.prompt-rendered:focus-visible { outline: 2px solid #c15f3c; outline-offset: -2px; border-radius: 4px; }
+.prompt-area > textarea.prompt { flex: 1 1 0; min-height: 0; max-height: none; resize: none; }
+/* After a refused copy the Markdown source replaces the formatted text, so the two never split the area. */
+.prompt-area:has(> textarea.prompt:not([hidden])) > .prompt-rendered { display: none; }
 
-/* Copy shows as an icon once the pointer or focus is on the prompt; two overlapping sheets drawn
-   in CSS, a check mark once copied. */
+/* Copy is an icon above the text, at the right: two overlapping sheets drawn in CSS, a check mark
+   once copied. */
 button.copy-icon {
-  position: absolute;
-  top: -4px;
-  right: -4px;
+  flex: none;
+  align-self: flex-end;
+  position: relative;
   width: 32px;
   min-height: 32px;
   padding: 0;
   color: #696861;
   background-color: #faf9f5;
-  opacity: 0;
-  transition: opacity 120ms ease;
 }
-.prompt-area:is(:hover, :focus-within) button.copy-icon, button.copy-icon.copied { opacity: 1; }
-@media (hover: none) { button.copy-icon { opacity: 1; } }
 button.copy-icon:disabled { display: none; }
 button.copy-icon::before, button.copy-icon::after {
   content: "";
@@ -346,7 +375,7 @@ button.copy-icon.copied::after { display: none; }
 .prompt-rendered blockquote { padding-inline-start: 10px; border-left: 2px solid #dedcd1; color: #3d3d3a; }
 
 @media (prefers-color-scheme: dark) {
-  .hint, .panel-header, .panel-footer, .element + .element, .items li + li { border-color: #3e3e38; }
+  .hint, .panel-header, .panel-footer, .items li + li { border-color: #3e3e38; }
   .panel-header, .panel-footer { background-color: #262624; }
   h3, .section-title, button.item::after, .item-detail { color: #a6a39a; }
   .form-elements .actions button { background-color: #33332f; }
@@ -357,7 +386,7 @@ button.copy-icon.copied::after { display: none; }
   .prompt-rendered :is(code, pre) { background-color: #33332f; }
   .prompt-rendered pre code { background: none; }
   .prompt-rendered blockquote { border-color: #4a4943; color: #d6d4cc; }
-  .elements, .items, .undo:not([hidden]) { background-color: #1f1e1d; }
+  .element, .items, .undo:not([hidden]) { background-color: #1f1e1d; }
   .element:is(:hover, :focus-within), .items li:hover { background-color: #33332f; }
   .items li:has(input:checked) { background-color: #3a2a24; }
   .item-detail.missing { color: #fba7a0; }
@@ -366,6 +395,8 @@ button.copy-icon.copied::after { display: none; }
 
 @media (max-width: 520px) {
   .panel { width: calc(100% - 24px); margin: auto; height: auto; }
+  /* The panel is as tall as its content here, so the prompt needs a height of its own. */
+  .prompt-area { min-height: 240px; }
   .panel::backdrop { background: rgb(20 20 19 / 0.3); }
 }
 

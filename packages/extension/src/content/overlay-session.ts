@@ -7,6 +7,7 @@ import type { OverlayUi } from "./overlay-ui.ts";
 import { listenForPickShortcut } from "./pick-shortcut.ts";
 import { openPickingSession } from "./picking-session.ts";
 import type { PickingHandlers } from "./picking.ts";
+import { followPicked } from "./picked-session.ts";
 import { stopAll } from "./stop-all.ts";
 import { followStored } from "./stored-session.ts";
 import { watchPage } from "./watch-page.ts";
@@ -28,6 +29,8 @@ interface SessionMode {
   readonly picking: boolean;
   readonly panelOpen: boolean;
   readonly markers: boolean;
+  // The form is open: the outlines of the picked elements follow the page.
+  readonly outlines: boolean;
 }
 
 interface OverlaySession {
@@ -86,6 +89,9 @@ export function createOverlaySession(setup: SessionSetup): OverlaySession {
   const picking = listenerSwitch((mounted: OverlayUi) =>
     openPickingSession({ window, mounted, picked, handlers }),
   );
+  const outlines = listenerSwitch((mounted: OverlayUi) =>
+    followPicked({ window, host: mounted.host, view: mounted.highlight, picked }),
+  );
   const route = listenerSwitch(() => watchPage(window, handlers.routeChanged));
   const markers = listenerSwitch((mounted: OverlayUi) => {
     const started = followMarkers({
@@ -110,6 +116,7 @@ export function createOverlaySession(setup: SessionSetup): OverlaySession {
       picking.set(mode.picking ? mounted : null);
       guard.set(mode.panelOpen ? mounted : null);
       markers.set(mode.markers ? mounted : null);
+      outlines.set(mode.outlines ? mounted : null);
     },
     refreshMarkers() {
       follower?.refresh();
@@ -117,6 +124,7 @@ export function createOverlaySession(setup: SessionSetup): OverlaySession {
     stop() {
       stopAll([
         () => markers.set(null),
+        () => outlines.set(null),
         () => picking.set(null),
         () => guard.set(null),
         () => keys.set(null),
