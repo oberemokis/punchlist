@@ -181,6 +181,39 @@ describe("overlay layout in a real engine", () => {
     }
   });
 
+  it("puts Cancel at the left edge while picking, even when the status line is wider", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const bar = createBarView(builder(document), BAR_ACTIONS);
+    shadow.append(bar.root);
+    bar.show({ ...IDLE, picking: true });
+    const cancel = bar.root.querySelector<HTMLElement>(".bar-actions > button:not([hidden])");
+    if (cancel === null) throw new Error("The bar did not render");
+
+    expect(cancel.textContent).toBe("Отмена");
+    expect(cancel.getBoundingClientRect().left).toBeCloseTo(
+      bar.root.getBoundingClientRect().left + BAR_PADDING,
+      0,
+    );
+  });
+
+  it("fills text buttons from the start and leaves the icon buttons bare", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const bar = createBarView(builder(document), BAR_ACTIONS);
+    shadow.append(bar.root);
+    bar.show(IDLE);
+    const list = [...bar.root.querySelectorAll<HTMLElement>(".bar-actions > button")].find(
+      (candidate) => candidate.textContent === "Список",
+    );
+    const close = bar.root.querySelector<HTMLElement>(".close");
+    if (list === undefined || close === null) throw new Error("The bar did not render");
+    const filled = getComputedStyle(list).backgroundColor;
+
+    expect(filled).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(close).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  });
+
   it("keeps an empty status line in the accessibility tree without taking room", async () => {
     await page.viewport(WIDE.width, WIDE.height);
     const shadow = mountStyled();

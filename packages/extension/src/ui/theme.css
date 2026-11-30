@@ -76,6 +76,14 @@ button {
 button:where(:not(.primary)):hover:enabled {
   background-color: #f0eee6;
 }
+/* Every text button is filled from the start, so it reads as a button before the pointer
+   reaches it. Icons, the card of a list row and the badges draw themselves. */
+button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)) {
+  background-color: #f0eee6;
+}
+button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)):hover:enabled {
+  background-color: #e8e6dc;
+}
 button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -227,6 +235,14 @@ label.checkbox-label {
 
   button:where(:not(.primary)):hover:enabled {
     background-color: #33332f;
+  }
+
+  button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)) {
+    background-color: #33332f;
+  }
+
+  button:where(:not(.primary, .close, .remove, .item, .copy-icon, .marker-badge)):hover:enabled {
+    background-color: #3e3e38;
   }
 
   button.primary {

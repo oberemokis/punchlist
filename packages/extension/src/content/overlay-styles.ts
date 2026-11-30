@@ -35,7 +35,7 @@ ${theme}
 .bar-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: center;
   gap: 4px;
 }
@@ -178,9 +178,6 @@ p { margin: 0; }
 
 .form-elements { display: grid; gap: 8px; }
 .form-elements .actions { justify-content: flex-end; }
-/* Filled from the start, so it reads as a button before the pointer reaches it. */
-.form-elements .actions button { background-color: #f0eee6; }
-.form-elements .actions button:hover:enabled { background-color: #e8e6dc; }
 /* Every comment is a card of its own, like the picked elements of the form. */
 .items {
   display: grid;
@@ -411,8 +408,6 @@ button.copy-icon.copied::after { display: none; }
   .hint, .panel-header, .panel-footer { border-color: #3e3e38; }
   .panel-header, .panel-footer { background-color: #262624; }
   h3, .section-title, button.item::after, .item-detail { color: #a6a39a; }
-  .form-elements .actions button { background-color: #33332f; }
-  .form-elements .actions button:hover:enabled { background-color: #3e3e38; }
   button.copy-icon { color: #a6a39a; background-color: #262624; }
   button.copy-icon.copied { color: #d97757; }
   .prompt-rendered:focus-visible, pre.template-sample:focus-visible { outline-color: #d97757; }
