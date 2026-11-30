@@ -305,6 +305,25 @@ button.item:focus-visible { outline-offset: -2px; }
 .item-detail { font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #696861; }
 .item-detail:empty { display: none; }
 .item-detail.missing { color: #b42318; }
+/* The template editor, which takes the prompt view's place. */
+.template-row { display: flex; align-items: flex-end; gap: 8px; }
+.template-row > label { flex: 1 1 0; min-width: 0; }
+.marker-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -8px; }
+.marker-actions button { min-height: 28px; font-size: 12px; color: #696861; }
+textarea.template-body { font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre.template-sample {
+  box-sizing: border-box;
+  max-height: 200px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background-color: #f0eee6;
+  font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+pre.template-sample:focus-visible { outline: 2px solid #c15f3c; outline-offset: 2px; }
 textarea.prompt { max-height: 240px; font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
 /* The prompt takes the height left in its view, with no frame of its own. Its flex basis is 0, so
    a long text never makes the view taller: the text scrolls inside the area instead, while the
@@ -396,7 +415,9 @@ button.copy-icon.copied::after { display: none; }
   .form-elements .actions button:hover:enabled { background-color: #3e3e38; }
   button.copy-icon { color: #a6a39a; background-color: #262624; }
   button.copy-icon.copied { color: #d97757; }
-  .prompt-rendered:focus-visible { outline-color: #d97757; }
+  .prompt-rendered:focus-visible, pre.template-sample:focus-visible { outline-color: #d97757; }
+  pre.template-sample { background-color: #1f1e1d; }
+  .marker-actions button { color: #a6a39a; }
   .prompt-rendered :is(code, pre) { background-color: #33332f; }
   .prompt-rendered pre code { background: none; }
   .prompt-rendered blockquote { border-color: #4a4943; color: #d6d4cc; }

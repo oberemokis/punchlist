@@ -42,7 +42,7 @@ A temporary add-on is removed when Firefox quits. A permanent install needs a si
 
 ### Tampermonkey (any browser, no store)
 
-The same overlay as one userscript. It has no toolbar icon and uses the standard prompt template only. Comments live in the manager's storage.
+The same overlay as one userscript. It has no toolbar icon and no options page; templates are edited in the panel. Comments and templates live in the manager's storage.
 
 1. Install Tampermonkey (or Violentmonkey). In Chrome and Edge, also turn on "Allow User Scripts" for it on its extension details page if the manager asks.
 2. Open the latest file: <https://github.com/oberemokis/punchlist/releases/latest/download/punchlist.user.js> and press "Install". The manager updates it by itself when a new release appears.
@@ -60,7 +60,7 @@ To publish a release, tag a commit of `main` with a dotted number and push the t
 4. "List" shows all comments of the page. "Copy all" (or "Copy selected" for the checked ones) puts the prompt on the clipboard at once; "Open prompt" shows it first, with a template and a task text to choose.
 5. Paste the prompt into Claude Code. The form also previews and copies the prompt of the comment you are writing.
 
-Prompt templates are edited on the extension's options page (right-click the icon, "Options"). The userscript uses the standard template only.
+Prompt templates are edited in the panel ("Open prompt", then "Edit templates"), or on the extension's options page (right-click the icon, "Options").
 
 ## Development
 

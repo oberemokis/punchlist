@@ -85,7 +85,19 @@ export interface PromptActions {
   close(): void;
 }
 
-export interface PanelActions extends FormActions, ListActions, PromptActions {
+export interface TemplateDraft {
+  readonly name: string;
+  readonly body: string;
+}
+
+export interface TemplateActions {
+  // Saves a template, a new one when `original` is absent, and resolves with its id, or null when
+  // it was not saved (changed elsewhere in the meantime, over the limit, not writable).
+  saveTemplate(draft: TemplateDraft, original: PromptTemplate | undefined): Promise<string | null>;
+  deleteTemplate(template: PromptTemplate): Promise<boolean>;
+}
+
+export interface PanelActions extends FormActions, ListActions, PromptActions, TemplateActions {
   // Escape, or the browser closing the dialog on its own.
   dismiss(): void;
 }

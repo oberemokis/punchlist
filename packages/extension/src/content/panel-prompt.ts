@@ -28,9 +28,17 @@ interface PromptSetup {
   readonly initial: PromptContent;
   readonly actions: PromptActions;
   readonly draft: { templateId: string; task: string };
+  // Opens the template editor; given for the prompt view only, where there is room for the button.
+  readonly editTemplates?: () => void;
 }
 
-export function buildPrompt({ build, initial, actions, draft }: PromptSetup): PromptBody {
+export function buildPrompt({
+  build,
+  initial,
+  actions,
+  draft,
+  editTemplates,
+}: PromptSetup): PromptBody {
   let model = initial;
   let previewText = "";
   const inForm = initial.kind === "draft-prompt";
@@ -170,6 +178,20 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
       build("span", { className: "select", children: [template] }),
     ],
   });
+  const templateRow =
+    editTemplates === undefined
+      ? templateLabel
+      : build("div", {
+          className: "template-row",
+          children: [
+            templateLabel,
+            build("button", {
+              text: "Править шаблоны",
+              attributes: { type: "button" },
+              onClick: editTemplates,
+            }),
+          ],
+        });
   // The area takes the rest of the panel's height; the copy icon sits above the text, which
   // scrolls on its own.
   const area = build("div", {
@@ -188,7 +210,7 @@ export function buildPrompt({ build, initial, actions, draft }: PromptSetup): Pr
             className: "panel-header",
             children: [build("h2", { text: "Промпт" })],
           }),
-          templateLabel,
+          templateRow,
           templateStatus,
           taskLabel,
           area,

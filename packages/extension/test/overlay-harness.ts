@@ -15,14 +15,17 @@ export interface FakePorts extends OverlayPorts {
   readonly sent: BackgroundRequest[];
   answer(saved: boolean): void;
   change(value: unknown): void;
+  // The stored templates changed.
+  changeTemplates(value: unknown): void;
   // The extension was reloaded or updated under the page.
   orphan(): void;
 }
 
-export function fakePorts(initial: unknown = undefined): FakePorts {
+export function fakePorts(initial: unknown = undefined, templates: unknown = undefined): FakePorts {
   const sent: BackgroundRequest[] = [];
   const pending: ((saved: boolean) => void)[] = [];
   const listeners = new Set<(value: unknown) => void>();
+  const templateListeners = new Set<(value: unknown) => void>();
   let next = 0;
   let alive = true;
 
@@ -33,8 +36,11 @@ export function fakePorts(initial: unknown = undefined): FakePorts {
       return new Promise((resolve) => pending.push(resolve));
     },
     loadItems: async () => initial,
-    loadTemplates: async () => undefined,
-    watchTemplates: () => () => {},
+    loadTemplates: async () => templates,
+    watchTemplates: (listener) => {
+      templateListeners.add(listener);
+      return () => templateListeners.delete(listener);
+    },
     watchItems: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -45,6 +51,9 @@ export function fakePorts(initial: unknown = undefined): FakePorts {
     answer: (saved) => pending.shift()?.(saved),
     change: (value) => {
       for (const listener of listeners) listener(value);
+    },
+    changeTemplates: (value) => {
+      for (const listener of templateListeners) listener(value);
     },
     orphan: () => {
       alive = false;

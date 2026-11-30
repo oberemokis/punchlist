@@ -1,13 +1,13 @@
-import { envelope, ITEMS_KEY, parseBackgroundRequest } from "@punchlist/core";
+import { envelope, parseBackgroundRequest } from "@punchlist/core";
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 
-import { applyRequest } from "../background/apply-request.ts";
+import { carryOut, lockNameOf } from "../background/carry-out.ts";
 import { toggleTab } from "../background/toggle-tab.ts";
 
 // The background: a service worker in Chromium and Safari, an event page in Firefox. It keeps
 // no state in memory. It flips Punchlist on the toolbar icon and is the only writer of the
-// stored items (docs/architecture.md, Background).
+// stored items and, for the overlay's template editor, of the templates (docs/architecture.md, Background).
 export default defineBackground(() => {
   browser.action.onClicked.addListener((tab) => {
     if (tab.id !== undefined) void toggleTab(tab.id);
@@ -35,8 +35,8 @@ export default defineBackground(() => {
         await browser.runtime.openOptionsPage();
         return true;
       }
-      return navigator.locks.request(ITEMS_KEY, () =>
-        applyRequest({ request, storage: browser.storage.local, now: new Date() }),
+      return navigator.locks.request(lockNameOf(request), () =>
+        carryOut({ request, storage: browser.storage.local, now: new Date() }),
       );
     }
 

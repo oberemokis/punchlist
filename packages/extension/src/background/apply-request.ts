@@ -31,6 +31,8 @@ function changeOf(request: BackgroundRequest, now: Date): ItemChange | null {
       return request;
     case "shot:request":
     case "options:open":
+    case "template:save":
+    case "template:delete":
       return null;
   }
 }

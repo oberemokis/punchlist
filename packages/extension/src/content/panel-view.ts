@@ -4,6 +4,7 @@ import { buildList, type ListBody } from "./panel-list.ts";
 import type { PanelActions, PanelModel } from "./panel-model.ts";
 import { buildPrompt, type PromptBody } from "./panel-prompt.ts";
 import { isSynthetic } from "./synthetic-event.ts";
+import { buildTemplateEditor, type TemplateEditor } from "./template-editor.ts";
 
 // The panel is a native <dialog> opened with showModal() (D14): it enters the top layer above
 // any dialog the app opened before, and the page under it, the app's focus trap included, is
@@ -57,6 +58,10 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   let form: FormBody | null = null;
   let list: ListBody | null = null;
   let prompt: PromptBody | null = null;
+  // The template editor takes the prompt view's place while it is open; it is built on first use
+  // and kept until the view changes, so unsaved edits survive going back to the prompt.
+  let editor: TemplateEditor | null = null;
+  let editing = false;
   const selected = new Set<string>();
   const promptDraft = { templateId: "", task: "" };
   const formPrompt = { templateId: "", task: "" };
@@ -72,6 +77,10 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
   root.addEventListener("cancel", (event) => {
     if (!root.isConnected || isSynthetic(event)) return;
     event.preventDefault();
+    if (editing) {
+      closeEditor();
+      return;
+    }
     actions.dismiss();
   });
 
@@ -89,6 +98,8 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
     form = null;
     list = null;
     prompt = null;
+    editor = null;
+    editing = false;
     // The rows that outlined page elements are gone, and their pointerleave never fires.
     actions.spotlightItem(null);
 
@@ -110,10 +121,45 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
         root.replaceChildren(list.root);
         return;
       case "prompt":
-        prompt = buildPrompt({ build, initial: model, actions, draft: promptDraft });
+        prompt = buildPrompt({
+          build,
+          initial: model,
+          actions,
+          draft: promptDraft,
+          editTemplates: openEditor,
+        });
         root.replaceChildren(prompt.root);
         return;
     }
+  }
+
+  // Reads the latest model, not the one the prompt view was built from: the templates may have
+  // changed since.
+  function openEditor(): void {
+    if (prompt === null || current.kind !== "prompt") return;
+
+    if (editor === null) {
+      editor = buildTemplateEditor({
+        build,
+        templates: current.templates,
+        actions,
+        back: closeEditor,
+      });
+    } else {
+      editor.update(current.templates);
+    }
+    editing = true;
+    root.replaceChildren(editor.root);
+    editor.focus();
+  }
+
+  function closeEditor(): void {
+    if (prompt === null || !editing) return;
+
+    editing = false;
+    root.replaceChildren(prompt.root);
+    if (current.kind === "prompt") prompt.update(current);
+    prompt.root.querySelector("select")?.focus();
   }
 
   function show(model: PanelModel): void {
@@ -128,7 +174,10 @@ export function createPanelView(build: Build, actions: PanelActions): PanelView 
 
     if (model.kind === "form") form?.update(model);
     if (model.kind === "list") list?.update(model);
-    if (model.kind === "prompt") prompt?.update(model);
+    if (model.kind === "prompt") {
+      prompt?.update(model);
+      editor?.update(model.templates);
+    }
 
     if (model.kind === "closed") {
       if (root.open) root.close();

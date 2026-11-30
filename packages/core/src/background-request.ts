@@ -3,6 +3,7 @@ import { type Item, type ItemInput, parseItem, parseItemInput } from "./item.ts"
 import { isNonBlank, isOneOf } from "./json-shape.ts";
 import { type Envelope, envelope, openMessage } from "./message-envelope.ts";
 import { failure, type ParseResult, success, within } from "./parse-result.ts";
+import { parsePromptTemplate, type PromptTemplate } from "./prompt-template.ts";
 
 // What a content script asks of the background, the only writer of items and screenshots
 // (docs/architecture.md, Messages). The page key comes from the content script, which sees the URL
@@ -23,6 +24,12 @@ export type BackgroundRequest =
   | { readonly type: "items:clear"; readonly scope: "page"; readonly pageKey: string }
   | { readonly type: "items:clear"; readonly scope: "all" }
   | { readonly type: "options:open" }
+  | {
+      readonly type: "template:save";
+      readonly template: PromptTemplate;
+      readonly expected?: PromptTemplate;
+    }
+  | { readonly type: "template:delete"; readonly expected: PromptTemplate }
   | { readonly type: "shot:request"; readonly rect: Box };
 
 const CLEAR_SCOPES = ["page", "all"] as const;
@@ -34,6 +41,13 @@ function parseExpected(value: unknown, id: string): ParseResult<Item | undefined
   if (!item.ok) return within("expected", item);
   if (item.value.id !== id) return failure("expected.id");
   return item;
+}
+
+function parseExpectedTemplate(value: unknown): ParseResult<PromptTemplate | undefined> {
+  if (value === undefined) return success(undefined);
+
+  const template = parsePromptTemplate(value);
+  return template.ok ? template : within("expected", template);
 }
 
 function parseFields(
@@ -83,6 +97,28 @@ function parseFields(
       if (!isNonBlank(pageKey)) return failure("pageKey");
 
       return success({ type, scope, pageKey });
+    }
+    case "template:save": {
+      const template = parsePromptTemplate(fields["template"]);
+      if (!template.ok) return within("template", template);
+
+      const expected = parseExpectedTemplate(fields["expected"]);
+      if (!expected.ok) return expected;
+      if (expected.value !== undefined && expected.value.id !== template.value.id) {
+        return failure("expected.id");
+      }
+
+      return success({
+        type,
+        template: template.value,
+        ...(expected.value === undefined ? {} : { expected: expected.value }),
+      });
+    }
+    case "template:delete": {
+      const template = parsePromptTemplate(fields["expected"]);
+      return template.ok
+        ? success({ type, expected: template.value })
+        : within("expected", template);
     }
     case "shot:request": {
       const rect = parseBox(fields["rect"]);

@@ -1,4 +1,5 @@
-import { applyRequest, type ItemStorage } from "../background/apply-request.ts";
+import type { ItemStorage } from "../background/apply-request.ts";
+import { carryOut, lockNameOf } from "../background/carry-out.ts";
 import { ITEMS_KEY, TEMPLATES_KEY, type BackgroundRequest } from "@punchlist/core";
 
 import type { OverlayPorts } from "../content/overlay-ports.ts";
@@ -72,18 +73,18 @@ export function createGmPorts({ gm, navigator, crypto, now }: GmPortsSetup): Ove
   }
 
   async function send(request: BackgroundRequest): Promise<boolean> {
-    // There is no options page to open: the standard template is the only one in a userscript.
+    // There is no options page to open: a userscript edits its templates in the panel.
     if (request.type === "options:open") return false;
 
     function write(): Promise<boolean> {
-      return applyRequest({ request, storage, now: now() });
+      return carryOut({ request, storage, now: now() });
     }
 
     function underLock(): Promise<boolean> {
       if (navigator.locks === undefined) return write();
 
       return navigator.locks.request(
-        ITEMS_KEY,
+        lockNameOf(request),
         { signal: AbortSignal.timeout(LOCK_WAIT_MS) },
         write,
       );

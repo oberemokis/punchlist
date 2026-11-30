@@ -1,17 +1,20 @@
 import {
+  applyTemplateChange,
   parsePromptTemplate,
   parseStoredTemplates,
   PROMPT_TEMPLATE_LIMIT,
+  storedTemplates,
   TEMPLATE_NAME_LENGTH,
   TEMPLATE_TEXT_LENGTH,
   TEMPLATES_KEY,
+  TEMPLATES_LOCK,
   type PromptTemplate,
 } from "@punchlist/core";
 import { browser } from "wxt/browser";
 
 import "../../ui/theme.css";
 import "./options.css";
-import { bodyProblemOf, insertMarker, previewOf } from "./template-preview.ts";
+import { bodyProblemOf, insertMarker, previewOf } from "../../ui/template-preview.ts";
 
 function editorControls() {
   const templates = document.querySelector("#templates");
@@ -152,25 +155,22 @@ async function change(edit: Edit): Promise<void> {
   setLocked(true);
 
   try {
-    const result = await navigator.locks.request(TEMPLATES_KEY, async () => {
+    const result = await navigator.locks.request(TEMPLATES_LOCK, async () => {
       const latest = await readTemplates();
-      const index = latest.findIndex(({ id }) => id === edit.template.id);
-      const found = latest[index];
-      if (
-        found?.name !== original?.name ||
-        found?.body !== original?.body ||
-        (edit.type === "delete" && index < 0)
-      )
-        return "conflict";
-      if (edit.type === "save" && index < 0 && latest.length >= PROMPT_TEMPLATE_LIMIT)
-        return "limit";
+      const changed = applyTemplateChange(
+        latest,
+        edit.type === "delete"
+          ? { type: "delete", expected: edit.template }
+          : {
+              type: "save",
+              template: edit.template,
+              ...(original === undefined ? {} : { expected: original }),
+            },
+      );
+      if (!changed.ok) return changed.reason;
 
-      const next = [...latest];
-      if (edit.type === "delete") next.splice(index, 1);
-      else if (index < 0) next.push(edit.template);
-      else next[index] = edit.template;
-      await browser.storage.local.set({ [TEMPLATES_KEY]: { version: 1, templates: next } });
-      return next;
+      await browser.storage.local.set({ [TEMPLATES_KEY]: storedTemplates(changed.templates) });
+      return changed.templates;
     });
 
     if (result === "conflict") {

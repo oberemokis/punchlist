@@ -68,10 +68,17 @@ export {
   parseStoredTemplates,
   PROMPT_TEMPLATE_LIMIT,
   renderPromptTemplate,
+  storedTemplates,
   TEMPLATE_NAME_LENGTH,
   TEMPLATE_TEXT_LENGTH,
   type PromptTemplate,
+  type StoredTemplates,
 } from "./prompt-template.ts";
+export {
+  applyTemplateChange,
+  type TemplateChange,
+  type TemplateChangeResult,
+} from "./template-change.ts";
 export {
   COMPONENT_NAME_MAX_LENGTH,
   COMPONENT_NAMES_LIMIT,
@@ -102,6 +109,7 @@ export {
   SITES_KEY,
   TABS_KEY,
   TEMPLATES_KEY,
+  TEMPLATES_LOCK,
 } from "./storage-keys.ts";
 export {
   emptyItems,

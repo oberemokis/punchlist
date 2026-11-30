@@ -25,6 +25,7 @@ import { createPickedRows } from "./picked-rows.ts";
 import { recordOf } from "./record-of.ts";
 import { runEffect } from "./run-effect.ts";
 import { createTargets } from "./targets.ts";
+import { createTemplateCommands } from "./template-commands.ts";
 
 export interface OverlaySetup {
   readonly window: Window;
@@ -197,6 +198,7 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   }
 
   const actions: UiActions = {
+    ...createTemplateCommands(ports),
     pickCommand: () => dispatch({ type: "pick:command" }),
     finishPicking: () => dispatch({ type: "pick:release" }),
     copyPrompt: (ids) => bar.copyPrompt(ids),

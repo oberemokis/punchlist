@@ -120,6 +120,33 @@ describe("the userscript ports", () => {
     );
   });
 
+  it("writes a template under its own lock and tells this tab's template watcher", async () => {
+    const gm = fakeGm();
+    const locks: string[] = [];
+    const ports = portsOf(gm, {
+      locks: {
+        request: (name: string, _options: unknown, callback: () => Promise<unknown>) => {
+          locks.push(name);
+          return callback();
+        },
+      },
+    } as unknown as Partial<Navigator>);
+    const seen: unknown[] = [];
+    ports.watchTemplates((value) => seen.push(value));
+    const template = { id: "t", name: "Мой", body: "{task}\\n{prompt}" };
+
+    await expect(ports.send({ type: "template:save", template })).resolves.toBe(true);
+    await expect(
+      ports.send({ type: "template:save", template: { ...template, name: "Чужой" } }),
+    ).resolves.toBe(false);
+
+    const stored = { version: 1, templates: [template] };
+    expect(gm.data.get(TEMPLATES_KEY)).toEqual(stored);
+    expect(gm.data.has(ITEMS_KEY)).toBe(false);
+    expect(locks).toEqual([TEMPLATES_KEY, TEMPLATES_KEY]);
+    expect(seen).toEqual([stored]);
+  });
+
   it("keeps this tab's writes in order when the page has no Web Lock", async () => {
     const gm = fakeGm();
     const ports = portsOf(gm);

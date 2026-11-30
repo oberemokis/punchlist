@@ -12,6 +12,7 @@ import {
 import { itemInput } from "./records.ts";
 
 const PAGE = "https://shop.test/orders";
+const TEMPLATE = { id: "t", name: "Мой", body: "{task}\n{prompt}" };
 
 describe("openMessage", () => {
   it.each([
@@ -60,6 +61,9 @@ describe("parseBackgroundRequest", () => {
     { type: "items:clear", scope: "page", pageKey: PAGE },
     { type: "items:clear", scope: "all" },
     { type: "shot:request", rect: { x: 1, y: 2, width: 3, height: 4 } },
+    { type: "template:save", template: TEMPLATE },
+    { type: "template:save", template: TEMPLATE, expected: { ...TEMPLATE, name: "Старый" } },
+    { type: "template:delete", expected: TEMPLATE },
   ] as const)("accepts $type", (request) => {
     expect(parseBackgroundRequest(envelope(request))).toEqual({
       ok: true,
@@ -91,6 +95,27 @@ describe("parseBackgroundRequest", () => {
     ["a delete without a page", { type: "item:delete", id: "a" }, "pageKey"],
     ["a clear of an unknown scope", { type: "items:clear", scope: "site" }, "scope"],
     ["a page clear without a page", { type: "items:clear", scope: "page" }, "pageKey"],
+    [
+      "a template save without a placeholder",
+      { type: "template:save", template: { ...TEMPLATE, body: "Только задача" } },
+      "template.body",
+    ],
+    [
+      "a template save with a blank name",
+      { type: "template:save", template: { ...TEMPLATE, name: " " } },
+      "template.name",
+    ],
+    [
+      "a template save expecting another template",
+      { type: "template:save", template: TEMPLATE, expected: { ...TEMPLATE, id: "other" } },
+      "expected.id",
+    ],
+    [
+      "a template save with a broken version to compare with",
+      { type: "template:save", template: TEMPLATE, expected: { id: "t" } },
+      "expected.name",
+    ],
+    ["a template delete without the version it removes", { type: "template:delete" }, "expected"],
     [
       "a shot of a negative height",
       { type: "shot:request", rect: { x: 0, y: 0, width: 1, height: -1 } },

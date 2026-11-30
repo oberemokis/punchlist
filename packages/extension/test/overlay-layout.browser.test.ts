@@ -42,6 +42,8 @@ const PANEL_ACTIONS: PanelActions = {
   undoDelete: noop,
   openPrompt: noop,
   copyPrompt: async () => true,
+  saveTemplate: async () => null,
+  deleteTemplate: async () => false,
   close: noop,
   canCopy: () => false,
   copy: async () => false,
@@ -375,6 +377,46 @@ describe("overlay layout in a real engine", () => {
 
     expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       area.getBoundingClientRect().bottom,
+    );
+  });
+
+  it.each([
+    [1100, 600],
+    [380, 700],
+  ])("fits the template editor into the panel at %i x %i", async (width, height) => {
+    await page.viewport(width, height);
+    await nextFrame();
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    panel.show({
+      kind: "prompt",
+      text: "# Заголовок",
+      templates: [{ id: "t", name: "Мой шаблон", body: "{task}\n{prompt}" }],
+      templatesFailed: false,
+    });
+    const edit = [...panel.root.querySelectorAll("button")].find(
+      (candidate) => candidate.textContent === "Править шаблоны",
+    );
+    if (edit === undefined) throw new Error("The prompt view has no editor button");
+    await userEvent.click(edit);
+    await nextFrame();
+
+    const editor = panel.root.querySelector<HTMLElement>(".template-editor");
+    const body = panel.root.querySelector<HTMLElement>("textarea.template-body");
+    const footer = panel.root.querySelector<HTMLElement>(".panel-footer");
+    if (editor === null || body === null || footer === null) throw new Error("No editor");
+
+    expect(panel.root.scrollWidth).toBeLessThanOrEqual(panel.root.clientWidth);
+    // The fields fill the width of the editor, with the same margin on both sides.
+    const editorBox = editor.getBoundingClientRect();
+    const bodyBox = body.getBoundingClientRect();
+    expect(bodyBox.left - editorBox.left).toBeCloseTo(editorBox.right - bodyBox.right, 0);
+
+    panel.root.scrollTop = panel.root.scrollHeight;
+    await nextFrame();
+    expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      panel.root.getBoundingClientRect().bottom + 1,
     );
   });
 

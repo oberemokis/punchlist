@@ -62,7 +62,7 @@ A Manifest V3 extension runs in several isolated JavaScript contexts. Each one o
 ### Options page
 
 - A plain HTML form with TypeScript, no framework (D15), built by WXT.
-- Edits named custom prompt templates. The content script reads them for the prompt preview, and the options page serializes writes across its tabs.
+- Edits named custom prompt templates. The content script reads them for the prompt preview. The options page writes them itself, serialized by a Web Lock across its tabs. The overlay's template editor sends `template:save` and `template:delete`, and the background writes them under the same lock name, comparing the version the editor opened inside the lock.
 - Edits site settings and the list of always-allowed origins. In Safari it also explains that site access is managed in Safari's settings.
 - Never reads a target page directly; it goes through the background and storage.
 
@@ -116,13 +116,13 @@ interface ElementRecord {
 }
 ```
 
-Every storage key has exactly one writing context. The others read it and listen to `storage.onChanged`; to change it they send a message to the owner. This rules out two contexts doing read-modify-write on the same object at once.
+Every storage key has exactly one writing context. The others read it and listen to `storage.onChanged`; to change it they send a message to the owner. This rules out two contexts doing read-modify-write on the same object at once. The one exception is `punchlist:templates`, written by the options page and by whoever carries out the panel's template edits (the background, or the userscript); that is safe only because both take the `punchlist:templates` lock around every read-modify-write.
 
 | Key | Area | Contents | Writer |
 | --- | --- | --- | --- |
 | `punchlist:items` | `local` | `StoredItems` | background |
 | `punchlist:sites` | `local` | `StoredSites` | options page |
-| `punchlist:templates` | `local` | `StoredTemplates` | options page |
+| `punchlist:templates` | `local` | `StoredTemplates` | options page, background (template editor in the panel) |
 | `punchlist:shots:<id>` | `local` | one screenshot | background |
 | `punchlist:backup:<items or sites>:<ISO time>` | `local` | unreadable data kept aside (P-STORE-2) | whichever context found it, once |
 | `punchlist:tabs` | `session` | which tabs are active and picking | background |
@@ -137,7 +137,8 @@ All cross-context messages carry the version under the `punchlist` key and are p
 | --- | --- | --- |
 | background → content | `toggle`, `activate`, `deactivate`, `pick:start`, `pick:cancel` | the icon flips Punchlist with `toggle`; commands |
 | content → background | `item:save`, `item:delete`, `items:clear` (scope), with the page key unless everything is cleared | edits and deletes carry the item as opened; the background checks it and writes under the same lock; every tab redraws from `storage.onChanged` |
-| content → background | `options:open` | open the extension's template editor |
+| content → background | `template:save` (template, expected), `template:delete` (expected) | edits and deletes carry the template as opened; the background writes under the `punchlist:templates` lock only if it still matches |
+| content → background | `options:open` | open the extension's template editor (no sender in the panel today) |
 | extension response channel | `operation:reply` (`accepted`) | reports whether a command or item change was accepted |
 | content → background | `shot:request` (rect) | capture the visible tab |
 | content → reader | `components:request` (request id) | read a component chain |

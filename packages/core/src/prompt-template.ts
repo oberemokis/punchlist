@@ -19,6 +19,10 @@ export interface StoredTemplates {
   readonly templates: readonly PromptTemplate[];
 }
 
+export function storedTemplates(templates: readonly PromptTemplate[]): StoredTemplates {
+  return { version: VERSION, templates };
+}
+
 export function parsePromptTemplate(value: unknown): ParseResult<PromptTemplate> {
   if (!isRecord(value)) return failure("");
   const { id, name, body } = value;
