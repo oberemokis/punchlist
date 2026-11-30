@@ -181,16 +181,14 @@ p { margin: 0; }
 /* Filled from the start, so it reads as a button before the pointer reaches it. */
 .form-elements .actions button { background-color: #f0eee6; }
 .form-elements .actions button:hover:enabled { background-color: #e8e6dc; }
+/* Every comment is a card of its own, like the picked elements of the form. */
 .items {
   display: grid;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: 8px;
-  background-color: #f5f4ef;
-  overflow: hidden;
 }
-.items li + li { border-top: 1px solid #e8e6dc; }
 
 /* Each picked element is a card of its own. Five cards fit (five cards of 48px and four gaps of
    8px); more scroll inside the list, and the edge with more cards behind it fades out. */
@@ -263,6 +261,11 @@ p { margin: 0; }
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   align-items: stretch;
+  box-sizing: border-box;
+  min-height: 48px;
+  border-radius: 8px;
+  background-color: #f5f4ef;
+  overflow: hidden;
 }
 .items li:hover { background-color: #f0eee6; }
 .items li:has(input:checked) { background-color: #faf0eb; }
@@ -272,8 +275,9 @@ button.item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 8px;
+  align-content: center;
   padding: 8px 12px 8px 0;
-  border-radius: 0;
+  border-radius: inherit;
   text-align: start;
 }
 button.item::after {
@@ -285,7 +289,7 @@ button.item::after {
   color: #696861;
 }
 button.item:hover:enabled { background-color: transparent; }
-/* The row group clips its rounded corners, so the ring is drawn inside the row. */
+/* The card clips its corners, so the ring is drawn inside it and follows the card's radius. */
 button.item:focus-visible { outline-offset: -2px; }
 .item-title, .item-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-title { font-weight: 500; }
@@ -385,7 +389,7 @@ button.copy-icon.copied::after { display: none; }
 .prompt-rendered blockquote { padding-inline-start: 10px; border-left: 2px solid #dedcd1; color: #3d3d3a; }
 
 @media (prefers-color-scheme: dark) {
-  .hint, .panel-header, .panel-footer, .items li + li { border-color: #3e3e38; }
+  .hint, .panel-header, .panel-footer { border-color: #3e3e38; }
   .panel-header, .panel-footer { background-color: #262624; }
   h3, .section-title, button.item::after, .item-detail { color: #a6a39a; }
   .form-elements .actions button { background-color: #33332f; }
@@ -396,7 +400,7 @@ button.copy-icon.copied::after { display: none; }
   .prompt-rendered :is(code, pre) { background-color: #33332f; }
   .prompt-rendered pre code { background: none; }
   .prompt-rendered blockquote { border-color: #4a4943; color: #d6d4cc; }
-  .element, .items, .undo:not([hidden]) { background-color: #1f1e1d; }
+  .element, .items li, .undo:not([hidden]) { background-color: #1f1e1d; }
   .element:is(:hover, :focus-within), .items li:hover { background-color: #33332f; }
   .items li:has(input:checked) { background-color: #3a2a24; }
   .item-detail.missing { color: #fba7a0; }

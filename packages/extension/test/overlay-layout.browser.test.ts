@@ -378,6 +378,29 @@ describe("overlay layout in a real engine", () => {
     );
   });
 
+  it("draws every comment of the list as a card of its own, like the picked elements", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
+    shadow.append(panel.root);
+    panel.show({
+      kind: "list",
+      rows: rowsOf(3),
+      deleteFailed: false,
+      readFailed: false,
+      undoAvailable: false,
+      restoreFailed: false,
+    });
+
+    const cards = [...panel.root.querySelectorAll<HTMLElement>(".items li")];
+    const [first, second] = cards.map((card) => card.getBoundingClientRect());
+    expect(cards).toHaveLength(3);
+    expect(second?.top).toBeCloseTo((first?.bottom ?? 0) + 8, 0);
+    expect(getComputedStyle(cards[0] as HTMLElement).borderTopLeftRadius).toBe("8px");
+    expect(getComputedStyle(cards[0] as HTMLElement).backgroundColor).toBe("rgb(245, 244, 239)");
+    expect(first?.height).toBeGreaterThanOrEqual(48);
+  });
+
   it("keeps a focused list row clear of the pinned footer", async () => {
     await page.viewport(WIDE.width, WIDE.height);
     const shadow = mountStyled();
