@@ -84,7 +84,7 @@ describe("the overlay when the page or the extension changes under it", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт всех").click();
+    button("Промпт по всем · 1").click();
     const copy = button("Скопировать");
 
     navigate("/orders?order=2");
@@ -92,8 +92,7 @@ describe("the overlay when the page or the extension changes under it", () => {
     expect(panel().open).toBe(false);
     expect(clipboard).toBe("");
 
-    button("Список").click();
-    expect(shadow().textContent).toContain("На этой странице пока нет комментариев");
+    expect(button("Список").disabled).toBe(true);
   });
 
   it("cancels manual copying from a prompt after the address changes", async () => {
@@ -103,7 +102,7 @@ describe("the overlay when the page or the extension changes under it", () => {
     );
     await settle();
     button("Список").click();
-    button("Промпт всех").click();
+    button("Промпт по всем · 1").click();
     const prompt = shadow().querySelector("textarea.prompt");
     if (prompt === null) throw new Error("No prompt");
 
@@ -147,10 +146,9 @@ describe("the overlay when the page or the extension changes under it", () => {
     });
     start(ports).command("activate");
     await settle();
-    button("Список").click();
-
     expect(shadow().textContent).not.toContain("Первый заказ");
-    expect(button("Промпт всех").disabled).toBe(true);
+    expect(button("Список").disabled).toBe(true);
+    expect(button("Скопировать промпт").disabled).toBe(true);
   });
 
   it.each([

@@ -162,13 +162,14 @@ describe("the prompt view", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт всех").click();
+    button("Промпт по всем · 1").click();
     button("Скопировать").click();
     await settle();
 
     expect(promptField().value).toContain("Что сделать: Текст");
     expect(copied).toEqual([promptField().value]);
-    expect(panel().querySelector(".copy-status")?.textContent).toBe("Скопировано.");
+    expect(button("Скопировано ✓").disabled).toBe(false);
+    expect(panel().querySelector(".copy-status")?.textContent).toBe("");
   });
 
   it("selects the text and says so when the browser refuses to copy", async () => {
@@ -176,7 +177,7 @@ describe("the prompt view", () => {
     start(ports).command("activate");
     await settle();
     button("Список").click();
-    button("Промпт всех").click();
+    button("Промпт по всем · 1").click();
     button("Скопировать").click();
     await settle();
 
@@ -203,7 +204,7 @@ describe("the form of a new item", () => {
   it("closes on Discard and sends nothing", () => {
     const ports = fakePorts();
     pickAndWrite(start(ports), pageButton(), "Текст");
-    button("Не сохранять").click();
+    button("Отменить").click();
 
     expect(panel().open).toBe(false);
     expect(ports.sent).toEqual([]);

@@ -120,7 +120,7 @@ describe("picking on the page", () => {
     target.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
 
     await expect.poll(() => hover()?.hidden).toBe(false);
-    expect(hover()?.textContent).toBe("button");
+    expect(hover()?.textContent).toMatch(/^button\[data-testid=pay\] · \d+×\d+$/u);
 
     button("Отмена").dispatchEvent(
       new MouseEvent("pointermove", { bubbles: true, composed: true }),

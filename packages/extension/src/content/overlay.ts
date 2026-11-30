@@ -12,7 +12,9 @@ import {
   type StoredItems,
 } from "@punchlist/core";
 
+import { createBarCommands } from "./bar-commands.ts";
 import { draftTargets } from "./draft-targets.ts";
+import { liveElementsOf } from "./item-elements.ts";
 import { liveElementOf } from "./live-element.ts";
 import type { OverlayPorts } from "./overlay-ports.ts";
 import { createOverlaySession } from "./overlay-session.ts";
@@ -53,7 +55,20 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   let templatesFailed = false;
   let deleteFailed = false;
   let readFailed = false;
+  // Turned on from the toolbar icon: start picking at once if the page has no items yet.
+  let pickWhenEmpty = false;
   let disposed = false;
+  const bar = createBarCommands({
+    ports,
+    actionableItems: () =>
+      refreshPage() || state.mode !== "idle" || !ports.alive() ? null : pageItems(),
+    onCopyRefused: () => {
+      if (state.mode !== "idle") return;
+      promptIds = null;
+      dispatch({ type: "panel:open", panel: "prompt" });
+    },
+    render: () => render(),
+  });
 
   const session = createOverlaySession({
     window,
@@ -62,10 +77,15 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     onItems: (value) => {
       readFailed = false;
       stored = storedItemsOf(value);
-      if (!refreshPage()) render();
+      session.refreshMarkers();
+      const startPicking = pickWhenEmpty;
+      pickWhenEmpty = false;
+      if (refreshPage()) return;
+      if (!startPicking || !startPickingOnEmptyPage()) render();
     },
     onReadFailed: () => {
       readFailed = true;
+      pickWhenEmpty = false;
       render();
     },
     onTemplates: (value) => {
@@ -79,6 +99,12 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       render();
     },
     picked: () => targets.liveElements(state.mode === "picking" ? state.picked : []),
+    markers: () =>
+      pageItems().map((item) => ({
+        id: item.id,
+        number: item.number,
+        elements: liveElementsOf(document, item),
+      })),
     picking: {
       pick,
       cancel: () => dispatch({ type: "pick:cancel" }),
@@ -126,6 +152,26 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     dispatch({ type: "deactivate" });
   }
 
+  // Started from the toolbar icon on a page without items, picking begins at once.
+  function startPickingOnEmptyPage(): boolean {
+    if (state.mode !== "idle" || state.panel !== "closed" || !ports.alive()) return false;
+    if (pageItems().length > 0) return false;
+
+    dispatch({ type: "pick:command" });
+    return true;
+  }
+
+  // Clearing always goes through, so no outline outlives the row that drew it.
+  function spotlight(elements: readonly Element[]): void {
+    if (elements.length > 0 && state.mode === "picking") return;
+    ui?.highlight.spotlight(elements);
+  }
+
+  function spotlightItem(id: string | null): void {
+    const item = id === null ? undefined : pageItems().find((candidate) => candidate.id === id);
+    spotlight(item === undefined ? [] : liveElementsOf(document, item));
+  }
+
   function canCopy(): boolean {
     if (refreshPage()) return false;
     if (state.mode === "editing") {
@@ -148,6 +194,11 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
 
   const actions: UiActions = {
     pickCommand: () => dispatch({ type: "pick:command" }),
+    finishPicking: () => dispatch({ type: "pick:release" }),
+    copyAll: () => bar.copyAll(),
+    undoDelete: () => bar.undoDelete(),
+    spotlightTarget: (target) => spotlight(target === null ? [] : targets.liveElements([target])),
+    spotlightItem,
     openList: () => dispatch({ type: "panel:open", panel: "list" }),
     turnOff,
     input: (comment) => dispatch({ type: "form:input", comment }),
@@ -175,6 +226,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       pickedCount: picked.length,
       atLimit: state.mode === "picking" && state.notice === "limit",
       count: pageList.length,
+      listAvailable: pageList.length > 0 || readFailed,
+      undoAvailable: bar.undoAvailable(),
+      restoreFailed: bar.restoreFailed(),
       stale: !ports.alive(),
     });
     if (state.mode !== "picking") ui.highlight.show(null, targets.liveElements(picked));
@@ -191,6 +245,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
         owner: selectionPage?.key ?? null,
         deleteFailed,
         readFailed,
+        undoAvailable: bar.undoAvailable(),
+        restoreFailed: bar.restoreFailed(),
+        found: (item) => liveElementsOf(document, item).length > 0,
       }),
     );
   }
@@ -210,6 +267,9 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     shownPage = current;
     ui?.panel.resetReview();
     deleteFailed = false;
+    pickWhenEmpty = false;
+    bar.reset();
+    session.refreshMarkers();
     if (state.mode === "picking") dispatch({ type: "pick:cancel" });
     else if (state.mode === "idle" && state.panel === "prompt") dispatch({ type: "panel:close" });
     else render();
@@ -261,6 +321,8 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     templatesFailed = false;
     deleteFailed = false;
     readFailed = false;
+    pickWhenEmpty = false;
+    bar.reset();
     session.stop();
   }
 
@@ -273,7 +335,11 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
     const mounted = (ui ??= mountOverlayUi(document, actions));
     const panelOpen =
       state.mode === "editing" || (state.mode === "idle" && state.panel !== "closed");
-    session.sync(mounted, { picking: state.mode === "picking", panelOpen });
+    session.sync(mounted, {
+      picking: state.mode === "picking",
+      panelOpen,
+      markers: state.mode === "idle",
+    });
     render();
   }
 
@@ -319,6 +385,11 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
         page,
         expected,
         answer: dispatch,
+        onDeleted: (deleted) => {
+          if (refreshPage() || ui !== mounted || shownPage !== routeAtStart) return;
+          bar.offerUndo(deleted);
+          render();
+        },
         onDeleteFailed: () => {
           if (refreshPage() || ui !== mounted || shownPage !== routeAtStart) return;
           deleteFailed = true;
@@ -334,7 +405,10 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
 
     switch (type) {
       case "toggle":
-        (state.mode === "off" ? turnOn : turnOff)();
+        if (state.mode === "off") {
+          pickWhenEmpty = true;
+          turnOn();
+        } else turnOff();
         return true;
       case "activate":
         turnOn();

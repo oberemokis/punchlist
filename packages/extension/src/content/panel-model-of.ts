@@ -21,9 +21,28 @@ export interface PanelSource {
   readonly owner: string | null;
   readonly deleteFailed: boolean;
   readonly readFailed: boolean;
+  readonly undoAvailable: boolean;
+  readonly restoreFailed: boolean;
+  // At least one element of the item is shown on the page.
+  readonly found: (item: Item) => boolean;
 }
 
 const CLOSED: PanelModel = { kind: "closed" };
+const DETAIL_TEXT_LIMIT = 40;
+
+// The first element of an item for its row in the list: the tag, its text and how many more.
+function detailOf(item: Item): string {
+  const [first] = item.elements;
+  if (first === undefined) return "";
+
+  const text =
+    first.text.length > DETAIL_TEXT_LIMIT
+      ? `${first.text.slice(0, DETAIL_TEXT_LIMIT)}…`
+      : first.text;
+  const named = text === "" ? `<${first.tag}>` : `<${first.tag}> «${text}»`;
+  const more = item.elements.length - 1;
+  return more > 0 ? `${named} · ещё ${more}` : named;
+}
 
 // What the panel shows for a state of the overlay: the form while editing, the list or the
 // prompt when the idle panel is open, and nothing while picking, since the user picks on the
@@ -40,6 +59,9 @@ export function panelModelOf({
   owner,
   deleteFailed,
   readFailed,
+  undoAvailable,
+  restoreFailed,
+  found,
 }: PanelSource): PanelModel {
   switch (state.mode) {
     case "off":
@@ -78,9 +100,17 @@ export function panelModelOf({
         case "list":
           return {
             kind: "list",
-            rows: items.map(({ id, number, comment }) => ({ id, number, comment })),
+            rows: items.map((item) => ({
+              id: item.id,
+              number: item.number,
+              comment: item.comment,
+              detail: detailOf(item),
+              found: found(item),
+            })),
             deleteFailed,
             readFailed,
+            undoAvailable,
+            restoreFailed,
           };
         case "prompt":
           return {

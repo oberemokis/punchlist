@@ -25,6 +25,10 @@ export interface ListRow {
   readonly id: string;
   readonly number: number;
   readonly comment: string;
+  // The first element of the item, such as `<button> «Оплатить» · ещё 2`.
+  readonly detail: string;
+  // At least one element of the item is shown on the page (P-MARK-2).
+  readonly found: boolean;
 }
 
 export interface ListModel {
@@ -32,6 +36,9 @@ export interface ListModel {
   readonly rows: readonly ListRow[];
   readonly deleteFailed: boolean;
   readonly readFailed: boolean;
+  // An item was just deleted and can still be restored; the bar is hidden under the panel.
+  readonly undoAvailable: boolean;
+  readonly restoreFailed: boolean;
 }
 
 export interface PromptModel {
@@ -56,10 +63,15 @@ export interface FormActions {
   deleteItem(): void;
   addElements(): void;
   removeElement(target: number): void;
+  // Outlines a picked element on the page while its row is pointed at; null clears it.
+  spotlightTarget(target: number | null): void;
 }
 
 export interface ListActions {
   openItem(id: string): void;
+  // Outlines the elements of an item while its row is pointed at; null clears it.
+  spotlightItem(id: string | null): void;
+  undoDelete(): void;
   openPrompt(ids?: readonly string[]): void;
   close(): void;
 }

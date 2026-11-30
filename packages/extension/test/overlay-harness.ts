@@ -106,9 +106,12 @@ export function field(): HTMLTextAreaElement {
   return found;
 }
 
+// A button by its text; an item row of the list matches by its title line alone.
 export function button(text: string): HTMLButtonElement {
   const found = [...shadow().querySelectorAll("button")].find(
-    (candidate) => candidate.textContent === text,
+    (candidate) =>
+      candidate.textContent === text ||
+      candidate.querySelector(".item-title")?.textContent === text,
   );
   if (found === undefined) throw new Error(`No button ${text}`);
   return found;

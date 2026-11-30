@@ -1,0 +1,331 @@
+import { fingerprintOf } from "@punchlist/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { labelOf } from "../src/content/highlight-view.ts";
+import { shortcutLabelsOf } from "../src/content/shortcut-labels.ts";
+import {
+  button,
+  buttonTexts,
+  click,
+  fakePorts,
+  field,
+  pageButton,
+  panel,
+  pickAndWrite,
+  settle,
+  shadow,
+  start,
+  STORED_RECORD,
+  stopOverlay,
+  storeWithItem,
+} from "./overlay-harness.ts";
+
+afterEach(() => {
+  stopOverlay();
+  vi.restoreAllMocks();
+});
+
+const PAGE_KEY = document.location.origin + document.location.pathname;
+
+// A stored record that resolves to the page button made by pageButton().
+const PAY_RECORD = {
+  ...STORED_RECORD,
+  selector: '[data-testid="pay"]',
+  text: "Оплатить",
+  fingerprint: fingerprintOf({ tag: "button", text: "Оплатить", components: [] }),
+};
+
+function hint(): string {
+  return shadow().querySelector(".hint")?.textContent ?? "";
+}
+
+describe("the bar while picking", () => {
+  it("offers Done with the picked count and opens the form with it", () => {
+    const [first, second] = ["Первая", "Вторая"].map((text) => {
+      const element = document.createElement("button");
+      element.textContent = text;
+      document.body.append(element);
+      return element;
+    });
+    if (first === undefined || second === undefined) throw new Error("No page buttons");
+    start(fakePorts()).command("pick:start");
+
+    expect(button("Готово · 0").hidden).toBe(true);
+    for (const target of [first, second]) {
+      target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }),
+      );
+    }
+
+    const done = button("Готово · 2");
+    expect(done.hidden).toBe(false);
+    expect(hint()).toContain("Esc — отмена");
+    done.click();
+
+    expect(panel().open).toBe(true);
+    expect(panel().querySelectorAll(".element")).toHaveLength(2);
+  });
+
+  it("starts picking when turned on from the toolbar icon on a page without items", async () => {
+    pageButton();
+    start(fakePorts()).command("toggle");
+    await settle();
+
+    expect(buttonTexts()).toContain("Отмена");
+  });
+
+  it("stays idle when turned on from the toolbar icon on a page with items", async () => {
+    start(fakePorts(storeWithItem("Текст"))).command("toggle");
+    await settle();
+
+    expect(buttonTexts()).toContain("Выбрать");
+    expect(panel().open).toBe(false);
+  });
+
+  it("disables the list and the copy button while the page has no items", async () => {
+    start(fakePorts()).command("activate");
+    await settle();
+
+    expect(button("Список").disabled).toBe(true);
+    expect(button("Скопировать промпт").disabled).toBe(true);
+  });
+});
+
+describe("copying from the bar", () => {
+  it("copies the prompt of every item on the page and confirms on the button", async () => {
+    const copied: string[] = [];
+    start({
+      ...fakePorts(storeWithItem("Текст")),
+      copy: async (text: string) => {
+        copied.push(text);
+        return true;
+      },
+    }).command("activate");
+    await settle();
+    button("Скопировать промпт").click();
+    await settle();
+
+    expect(copied).toHaveLength(1);
+    expect(copied[0]).toContain("Что сделать: Текст");
+    expect(button("Скопировано ✓").hidden).toBe(false);
+    expect(panel().open).toBe(false);
+  });
+
+  it("opens the prompt for manual copying when the browser refuses", async () => {
+    start({ ...fakePorts(storeWithItem("Текст")), copy: async () => false }).command("activate");
+    await settle();
+    button("Скопировать промпт").click();
+    await settle();
+
+    expect(panel().open).toBe(true);
+    expect(panel().querySelector("textarea.prompt")).not.toBeNull();
+    expect(buttonTexts()).toContain("Скопировать промпт");
+  });
+});
+
+describe("undoing a deletion", () => {
+  async function deleteStored(): Promise<{
+    ports: ReturnType<typeof fakePorts>;
+    overlay: ReturnType<typeof start>;
+  }> {
+    const ports = fakePorts(storeWithItem("Текст"));
+    const overlay = start(ports);
+    overlay.command("activate");
+    await settle();
+    button("Список").click();
+    button("1. Текст").click();
+    button("Удалить").click();
+    ports.answer(true);
+    await settle();
+    return { ports, overlay };
+  }
+
+  it("offers Restore after a deletion and saves the item again without an expected version", async () => {
+    const { ports } = await deleteStored();
+
+    expect(button("Вернуть").hidden).toBe(false);
+    expect(hint()).toBe("Комментарий удалён.");
+    button("Вернуть").click();
+
+    expect(ports.sent[1]).toEqual({
+      type: "item:save",
+      pageKey: PAGE_KEY,
+      item: { id: "a", comment: "Текст", elements: [STORED_RECORD] },
+    });
+    expect(button("Вернуть").hidden).toBe(true);
+  });
+
+  it("says so when the item could not be restored", async () => {
+    const { ports } = await deleteStored();
+    button("Вернуть").click();
+    ports.answer(false);
+    await settle();
+
+    expect(hint()).toBe("Не удалось вернуть комментарий.");
+  });
+
+  it("forgets the deleted item when Punchlist turns off", async () => {
+    const { overlay } = await deleteStored();
+    overlay.command("deactivate");
+    overlay.command("activate");
+    await settle();
+
+    expect(button("Вернуть").hidden).toBe(true);
+  });
+});
+
+describe("undoing a deletion from the list", () => {
+  it("offers Restore inside the list, since the bar is hidden under the panel", async () => {
+    const ports = fakePorts(storeWithItem("Текст"));
+    start(ports).command("activate");
+    await settle();
+    button("Список").click();
+    button("1. Текст").click();
+    button("Удалить").click();
+    ports.answer(true);
+    await settle();
+
+    const undo = panel().querySelector<HTMLElement>(".undo");
+    expect(panel().open).toBe(true);
+    expect(undo?.hidden).toBe(false);
+    expect(undo?.textContent).toContain("Комментарий удалён.");
+    button("Вернуть").click();
+
+    expect(ports.sent[1]).toMatchObject({ type: "item:save", item: { id: "a" } });
+    expect(panel().querySelector<HTMLElement>(".undo")?.hidden).toBe(true);
+    ports.answer(false);
+    await settle();
+    expect(panel().querySelector(".notice")?.textContent).toContain(
+      "Не удалось вернуть комментарий.",
+    );
+  });
+});
+
+// happy-dom lays nothing out, so a page element gets a box of its own to count as shown.
+function shownPageButton(): HTMLElement {
+  const target = pageButton();
+  vi.spyOn(target, "getBoundingClientRect").mockReturnValue(new DOMRect(40, 60, 120, 32));
+  return target;
+}
+
+describe("markers of saved items", () => {
+  it("numbers the element of a saved item and opens the item from its badge", async () => {
+    shownPageButton();
+    start(fakePorts(storeWithItem("Текст", [PAY_RECORD]))).command("activate");
+    await settle();
+
+    await expect.poll(() => shadow().querySelector(".marker-badge")).not.toBeNull();
+    const badge = shadow().querySelector<HTMLButtonElement>(".marker-badge");
+    expect(badge?.textContent).toBe("1");
+    expect(badge?.getAttribute("aria-label")).toBe("Открыть комментарий 1");
+    badge?.click();
+
+    expect(panel().open).toBe(true);
+    expect(field().value).toBe("Текст");
+  });
+
+  it("marks a list row whose elements are not on the page", async () => {
+    start(fakePorts(storeWithItem("Текст"))).command("activate");
+    await settle();
+    button("Список").click();
+
+    const detail = panel().querySelector(".item-detail");
+    expect(detail?.textContent).toContain("не найден на странице");
+    expect(detail?.classList.contains("missing")).toBe(true);
+  });
+
+  it("leaves out an element that resolves but is hidden", async () => {
+    pageButton();
+    start(fakePorts(storeWithItem("Текст", [PAY_RECORD]))).command("activate");
+    await settle();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    expect(shadow().querySelector(".marker-badge")).toBeNull();
+    button("Список").click();
+    expect(panel().querySelector(".item-detail")?.classList.contains("missing")).toBe(true);
+  });
+
+  it("outlines the elements of a list row under the pointer", async () => {
+    shownPageButton();
+    start(fakePorts(storeWithItem("Текст", [PAY_RECORD]))).command("activate");
+    await settle();
+    button("Список").click();
+    panel().querySelector("li")?.dispatchEvent(new Event("pointerenter"));
+
+    expect(shadow().querySelectorAll(".box.spot")).toHaveLength(1);
+    panel().querySelector("li")?.dispatchEvent(new Event("pointerleave"));
+    expect(shadow().querySelectorAll(".box.spot")).toHaveLength(0);
+  });
+
+  it("clears an element row outline even when picking starts under the pointer", () => {
+    const target = shownPageButton();
+    const overlay = start(fakePorts());
+    pickAndWrite(overlay, target, "Текст");
+    const row = panel().querySelector(".element");
+    row?.dispatchEvent(new Event("pointerenter"));
+    expect(shadow().querySelectorAll(".box.spot")).toHaveLength(1);
+
+    button("Добавить элементы").click();
+    row?.dispatchEvent(new Event("pointerleave"));
+
+    expect(shadow().querySelectorAll(".box.spot")).toHaveLength(0);
+  });
+});
+
+describe("form notices", () => {
+  it("keeps progress in a status and failures in an alert", async () => {
+    const ports = fakePorts();
+    pickAndWrite(start(ports), pageButton(), "Текст");
+    button("Сохранить").click();
+
+    const status = panel().querySelector('[role="status"].notice');
+    const alert = panel().querySelector('[role="alert"].notice');
+    expect(status?.textContent).toBe("Сохраняю…");
+    expect(alert?.textContent).toBe("");
+
+    ports.answer(false);
+    await settle();
+    expect(status?.textContent).toBe("");
+    expect(alert?.textContent).not.toBe("");
+  });
+
+  it("names the discard action by whether the item is new", () => {
+    pickAndWrite(start(fakePorts()), pageButton(), "Текст");
+
+    expect(buttonTexts()).toContain("Отменить");
+    expect(buttonTexts()).not.toContain("Отменить изменения");
+  });
+});
+
+describe("labels", () => {
+  it("writes shortcuts with symbols on Apple platforms and with names elsewhere", () => {
+    // shortcutLabelsOf reads only platform and userAgent, so a partial navigator is enough.
+    const mac = { platform: "MacIntel", userAgent: "" } as Navigator;
+    const windows = { platform: "Win32", userAgent: "" } as Navigator;
+
+    expect(shortcutLabelsOf(mac)).toMatchObject({ pick: "⌥P", save: "⌘↵" });
+    expect(shortcutLabelsOf(windows)).toMatchObject({ pick: "Alt+P", save: "Ctrl+↵" });
+    expect(shortcutLabelsOf(undefined).pick).toBe("Alt+P");
+  });
+
+  it("names a hovered element by test id, then id, then first class, with its size", () => {
+    const bounds = new DOMRect(0, 0, 120.4, 32.6);
+    const element = document.createElement("div");
+    element.className = "card wide";
+    expect(labelOf(element, bounds)).toBe("div.card · 120×33");
+
+    element.id = "summary";
+    expect(labelOf(element, bounds)).toBe("div#summary · 120×33");
+
+    element.dataset["testid"] = "x".repeat(40);
+    expect(labelOf(element, bounds)).toBe(`div[data-testid=${"x".repeat(32)}…] · 120×33`);
+  });
+
+  it("clicking a page element still opens the form from the bar's idle state", () => {
+    const target = pageButton();
+    start(fakePorts()).command("pick:start");
+    click(target);
+
+    expect(panel().open).toBe(true);
+  });
+});

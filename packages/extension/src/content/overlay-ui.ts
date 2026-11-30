@@ -4,17 +4,20 @@ import { createBarView, type BarActions, type BarView } from "./bar-view.ts";
 import { builder } from "./build.ts";
 import { createFrameShields, type FrameShields } from "./frame-shields.ts";
 import { createHighlightView, type HighlightView } from "./highlight-view.ts";
+import { createMarkersView, type MarkerActions, type MarkersView } from "./markers-view.ts";
 import type { PanelActions } from "./panel-model.ts";
 import { createPanelView, type PanelView } from "./panel-view.ts";
 import { OVERLAY_CSS } from "./overlay-styles.ts";
+import { shortcutLabelsOf } from "./shortcut-labels.ts";
 
 // The one host element of the overlay (docs/architecture.md, Content script): a built-in div
 // marked with data-punchlist, so no picking, text or selector ever counts it, holding a closed
-// shadow root with the frame shields, the bar, the outlines and the panel.
+// shadow root with the frame shields, the item markers, the bar, the outlines and the panel.
 export interface OverlayUi {
   readonly host: HTMLElement;
   readonly shadow: ShadowRoot;
   readonly shields: FrameShields;
+  readonly markers: MarkersView;
   readonly bar: BarView;
   readonly highlight: HighlightView;
   readonly panel: PanelView;
@@ -23,7 +26,7 @@ export interface OverlayUi {
 
 export const HOST_SELECTOR = "div[data-punchlist-overlay]";
 
-export type UiActions = BarActions & PanelActions;
+export type UiActions = BarActions & PanelActions & MarkerActions;
 
 // Constructable stylesheets keep the styles out of page CSP checks for inline <style>. Where the
 // content script cannot adopt one (Firefox Xray wrappers may refuse it), a <style> element is
@@ -52,12 +55,23 @@ export function mountOverlayUi(document: Document, actions: UiActions): OverlayU
   applyStyles(shadow, document);
 
   const build = builder(document);
+  const keys = shortcutLabelsOf(document.defaultView?.navigator);
   const shields = createFrameShields(build);
-  const bar = createBarView(build, actions);
+  const markers = createMarkersView(build, actions);
+  const bar = createBarView(build, { actions, keys });
   const highlight = createHighlightView(build);
-  const panel = createPanelView(build, actions);
-  shadow.append(shields.root, highlight.root, bar.root, panel.root);
+  const panel = createPanelView(build, { actions, keys });
+  shadow.append(shields.root, markers.root, highlight.root, bar.root, panel.root);
   document.documentElement.append(host);
 
-  return { host, shadow, shields, bar, highlight, panel, remove: () => host.remove() };
+  return {
+    host,
+    shadow,
+    shields,
+    markers,
+    bar,
+    highlight,
+    panel,
+    remove: () => host.remove(),
+  };
 }

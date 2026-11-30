@@ -4,11 +4,13 @@ import type { Build } from "./build.ts";
 import type { DraftPromptModel, PromptActions, PromptModel } from "./panel-model.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
-// The prompt of this page's items, read-only, with a copy button (P-PROMPT-1). When the
-// clipboard refuses, the text is selected so the user can copy it with the keyboard.
-const COPIED = "Скопировано.";
+// The prompt of this page's items, read-only, with a copy button (P-PROMPT-1). A copy is
+// confirmed on the button itself. When the clipboard refuses, the text is shown and selected so
+// the user can copy it with the keyboard.
+const COPY = "Скопировать";
+const COPIED = "Скопировано ✓";
+const COPIED_MS = 2000;
 const COPY_REFUSED = "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.";
-const COPY_HIDDEN = "Браузер не дал скопировать. Откройте предпросмотр, чтобы скопировать текст.";
 type PromptContent = PromptModel | DraftPromptModel;
 
 export interface PromptBody {
@@ -65,15 +67,23 @@ export function buildPrompt({
   const empty = build("p", {
     className: "muted",
     text: inForm
-      ? "Предпросмотр появится, когда есть выбранный элемент и текст задачи."
+      ? "Текст появится, когда выбран элемент и написано, что сделать."
       : "В списке больше нет выбранных комментариев.",
   });
+  // In the form the primary action is Save, so copying there is a secondary action.
   const copyButton = build("button", {
-    text: "Скопировать",
-    className: "primary",
+    text: COPY,
+    className: inForm ? "" : "primary",
     attributes: { type: "button" },
     onClick: () => void copy(),
   });
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function showCopied(copied: boolean): void {
+    clearTimeout(copiedTimer);
+    copyButton.textContent = copied ? COPIED : COPY;
+    if (copied) copiedTimer = setTimeout(() => showCopied(false), COPIED_MS);
+  }
 
   function updatePreview(): void {
     const selected = model.templates.find(({ id }) => id === draft.templateId);
@@ -88,9 +98,10 @@ export function buildPrompt({
       previewText = nextText;
       text.value = nextText;
       status.textContent = "";
+      showCopied(false);
     }
     empty.hidden = nextText !== "";
-    previewLabel.hidden = inForm && nextText === "";
+    text.hidden = inForm && nextText === "";
     copyButton.disabled = nextText === "";
   }
 
@@ -142,18 +153,10 @@ export function buildPrompt({
     const copied = await actions.copy(value);
     if (!text.isConnected || previewText !== value) return;
 
-    if (copied) {
-      status.classList.add("muted");
-      status.textContent = COPIED;
-      return;
-    }
+    showCopied(copied);
+    if (copied) return;
 
-    status.classList.remove("muted");
-    if (inForm && !disclosure.open) {
-      status.textContent = COPY_HIDDEN;
-      return;
-    }
-
+    disclosure.open = true;
     text.focus();
     text.select();
     status.textContent = COPY_REFUSED;
@@ -171,27 +174,23 @@ export function buildPrompt({
     children: [
       build("label", { children: [build("span", { text: "Шаблон" }), template] }),
       build("button", {
-        text: "Настроить шаблоны",
-        attributes: { type: "button" },
+        text: "Настроить",
+        attributes: {
+          type: "button",
+          "aria-label": "Настроить шаблоны",
+          title: "Настроить шаблоны",
+        },
         onClick: () => void openOptions(),
       }),
+      ...(inForm ? [copyButton] : []),
     ],
   });
-  const previewLabel = build("label", {
-    children: [build("span", { text: "Итоговый текст" }), text],
-  });
+  // In the form the text sits in a collapsed disclosure; the template and Copy stay in one row.
   const disclosure = build("details", {
     className: "draft-preview",
     children: [
-      build("summary", { text: "Предпросмотр промпта" }),
-      build("div", {
-        className: "draft-result",
-        children: [
-          empty,
-          previewLabel,
-          build("div", { className: "actions", children: [copyButton] }),
-        ],
-      }),
+      build("summary", { text: "Показать текст промпта" }),
+      build("div", { className: "draft-result", children: [empty, text] }),
     ],
   });
   disclosure.open = previewOpen ?? false;
@@ -205,16 +204,13 @@ export function buildPrompt({
         children: [
           build("header", {
             className: "panel-header",
-            children: [
-              build("h2", { text: "Промпт" }),
-              build("p", { className: "muted", text: "Проверьте текст перед копированием." }),
-            ],
+            children: [build("h2", { text: "Промпт" })],
           }),
           templateControls,
           templateStatus,
           taskLabel,
           empty,
-          previewLabel,
+          build("label", { children: [build("span", { text: "Итоговый текст" }), text] }),
           status,
           build("div", {
             className: "panel-footer",

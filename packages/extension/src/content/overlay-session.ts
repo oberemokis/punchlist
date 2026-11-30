@@ -1,5 +1,7 @@
 import { guardFocus } from "./focus-guard.ts";
 import { listenerSwitch } from "./listener-switch.ts";
+import { followMarkers, type MarkerFollower } from "./markers-session.ts";
+import type { Marker } from "./markers-view.ts";
 import type { OverlayPorts } from "./overlay-ports.ts";
 import type { OverlayUi } from "./overlay-ui.ts";
 import { listenForPickShortcut } from "./pick-shortcut.ts";
@@ -18,16 +20,20 @@ interface SessionSetup {
   readonly onTemplatesFailed: () => void;
   readonly onShortcut: () => void;
   readonly picked: () => readonly Element[];
+  readonly markers: () => readonly Marker[];
   readonly picking: Omit<PickingHandlers, "hover" | "layout">;
 }
 
 interface SessionMode {
   readonly picking: boolean;
   readonly panelOpen: boolean;
+  readonly markers: boolean;
 }
 
 interface OverlaySession {
   sync(mounted: OverlayUi, mode: SessionMode): void;
+  // The saved items changed: the markers resolve their elements again.
+  refreshMarkers(): void;
   stop(): void;
 }
 
@@ -42,8 +48,10 @@ export function createOverlaySession(setup: SessionSetup): OverlaySession {
     onTemplatesFailed,
     onShortcut,
     picked,
+    markers: markerList,
     picking: handlers,
   } = setup;
+  let follower: MarkerFollower | null = null;
   const keys = listenerSwitch((mounted: OverlayUi) =>
     listenForPickShortcut({
       window,
@@ -79,6 +87,19 @@ export function createOverlaySession(setup: SessionSetup): OverlaySession {
     openPickingSession({ window, mounted, picked, handlers }),
   );
   const route = listenerSwitch(() => watchPage(window, handlers.routeChanged));
+  const markers = listenerSwitch((mounted: OverlayUi) => {
+    const started = followMarkers({
+      window,
+      host: mounted.host,
+      view: mounted.markers,
+      markers: markerList,
+    });
+    follower = started;
+    return () => {
+      follower = null;
+      started.stop();
+    };
+  });
 
   return {
     sync(mounted, mode) {
@@ -88,9 +109,14 @@ export function createOverlaySession(setup: SessionSetup): OverlaySession {
       route.set(mounted);
       picking.set(mode.picking ? mounted : null);
       guard.set(mode.panelOpen ? mounted : null);
+      markers.set(mode.markers ? mounted : null);
+    },
+    refreshMarkers() {
+      follower?.refresh();
     },
     stop() {
       stopAll([
+        () => markers.set(null),
         () => picking.set(null),
         () => guard.set(null),
         () => keys.set(null),

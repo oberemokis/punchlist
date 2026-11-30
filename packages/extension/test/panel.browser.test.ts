@@ -168,7 +168,7 @@ describe("the panel in a real engine", () => {
     expect(part<HTMLDialogElement>("dialog").open).toBe(true);
     expect(field.isConnected).toBe(true);
     expect(field.value).toBe("Синяя");
-    expect(part(".notice").textContent).toContain("не сохранён");
+    expect(part(".notice").textContent).toContain("несохранённые изменения");
   });
 
   it("closes an empty form on Escape", async () => {

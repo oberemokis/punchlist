@@ -95,7 +95,7 @@ it("previews a draft in its template and copies the same text without saving", a
   expect(savedItem(ports).comment).toBe("Проверить мобильную версию");
 });
 
-it("keeps a clipboard refusal visible when the draft preview was collapsed while copying", async () => {
+it("reopens the collapsed draft preview and selects the text when the browser refuses to copy", async () => {
   const target = pageButton();
   const pending = Promise.withResolvers<boolean>();
   start({ ...fakePorts(), copy: () => pending.promise }).command("pick:start");
@@ -110,7 +110,12 @@ it("keeps a clipboard refusal visible when the draft preview was collapsed while
   await settle();
 
   const status = panel().querySelector(".copy-status");
-  expect(status?.textContent).toContain("Откройте предпросмотр");
+  const text = control("textarea", ".prompt");
+  expect(preview.open).toBe(true);
+  expect([text.selectionStart, text.selectionEnd]).toEqual([0, text.value.length]);
+  expect(status?.textContent).toBe(
+    "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.",
+  );
   expect(preview.contains(status ?? null)).toBe(false);
 });
 
@@ -210,7 +215,7 @@ it("copies checked comments in history order with the selected template and the 
   button("Список").click();
   control("input", '[aria-label="Выбрать комментарий 3. Third change"]').click();
   control("input", '[aria-label="Выбрать комментарий 1. First change"]').click();
-  button("Промпт выбранных").click();
+  button("Промпт по выбранным · 2").click();
 
   const template = control("select", "select");
   template.value = "review";
@@ -237,13 +242,13 @@ it("copies checked comments in history order with the selected template and the 
   shiftClick(target);
   button("Отмена").click();
   expect(field().value).toBe("Second change");
-  button("Не сохранять").click();
+  button("Отменить изменения").click();
 
   expect(control("input", '[aria-label="Выбрать комментарий 1. First change"]').checked).toBe(true);
   expect(control("input", '[aria-label="Выбрать комментарий 3. Third change"]').checked).toBe(true);
   control("input", ".history-controls input").click();
   control("input", ".history-controls input").click();
-  button("Промпт всех").click();
+  button("Промпт по всем · 3").click();
   expect(control("select", "select").value).toBe("review");
   expect(control("textarea", ".prompt-task").value).toBe("Check mobile");
   expect(control("textarea", ".prompt").value).toContain("Что сделать: Second change");

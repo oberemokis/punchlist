@@ -3,6 +3,7 @@ import { PICK_LIMIT, type Notice } from "@punchlist/core";
 import type { Build } from "./build.ts";
 import type { FormActions, FormModel, PickedRow } from "./panel-model.ts";
 import type { PromptBody } from "./panel-prompt.ts";
+import type { ShortcutLabels } from "./shortcut-labels.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
 // The form of one item (P-FORM-1 to P-FORM-3): the picked elements, the "What to change" field
@@ -15,21 +16,25 @@ export interface FormBody {
   update(model: FormModel): void;
 }
 
-const NOTICES: Readonly<Record<Exclude<Notice, "none">, string>> = {
+const ERRORS: Readonly<Record<Exclude<Notice, "none">, string>> = {
   limit: `Больше ${PICK_LIMIT} элементов в одном комментарии выбрать нельзя.`,
-  unsaved: "Комментарий не сохранён. Сохраните его или нажмите «Не сохранять».",
+  unsaved: "Есть несохранённые изменения. Сохраните их или отмените.",
   "save-failed": "Не удалось сохранить. Попробуйте ещё раз.",
 };
 
-const SAVING_NOTICE = "Сохраняю…";
-
-function noticeText(model: FormModel): string {
-  if (model.saving) return SAVING_NOTICE;
+// Problems the user has to act on; they are read out at once.
+function errorText(model: FormModel): string {
+  if (model.saving) return "";
   if (model.pageMoved)
     return "Страница изменилась. Вернитесь на исходную страницу, чтобы сохранить комментарий.";
   if (model.owner === null)
     return "Адрес этой страницы нельзя использовать для сохранения комментария.";
-  if (model.notice !== "none") return NOTICES[model.notice];
+  return model.notice === "none" ? "" : ERRORS[model.notice];
+}
+
+// Progress and hints, shown quietly.
+function statusText(model: FormModel): string {
+  if (model.saving) return "Сохраняю…";
   return model.rows.length === 0
     ? "Добавьте хотя бы один элемент, чтобы сохранить комментарий."
     : "";
@@ -37,20 +42,30 @@ function noticeText(model: FormModel): string {
 
 function elementRow(build: Build, row: PickedRow, actions: FormActions): HTMLElement {
   const title = row.text === "" ? `<${row.tag}>` : `<${row.tag}> «${row.text}»`;
-
-  return build("li", {
+  const item = build("li", {
     className: "element",
     children: [
       build("span", { className: "element-title", text: title }),
-      build("code", { className: "element-selector", text: row.selector }),
+      build("code", {
+        className: "element-selector",
+        text: row.selector,
+        attributes: { title: row.selector },
+      }),
       build("button", {
         text: "×",
         className: "remove",
-        attributes: { type: "button", "aria-label": `Убрать ${title}` },
+        attributes: { type: "button", "aria-label": `Убрать ${title}`, title: "Убрать" },
         onClick: () => actions.removeElement(row.target),
       }),
     ],
   });
+
+  // Pointing at a row outlines its element on the page, so the user sees which one it is.
+  item.addEventListener("pointerenter", () => actions.spotlightTarget(row.target));
+  item.addEventListener("pointerleave", () => actions.spotlightTarget(null));
+  item.addEventListener("focusin", () => actions.spotlightTarget(row.target));
+  item.addEventListener("focusout", () => actions.spotlightTarget(null));
+  return item;
 }
 
 function isSaveShortcut(event: KeyboardEvent): boolean {
@@ -62,11 +77,13 @@ export function buildForm({
   model,
   actions,
   prompt,
+  keys,
 }: {
   readonly build: Build;
   readonly model: FormModel;
   readonly actions: FormActions;
   readonly prompt: PromptBody;
+  readonly keys: ShortcutLabels;
 }): FormBody {
   const field = build("textarea", {
     className: "comment",
@@ -78,11 +95,16 @@ export function buildForm({
     if (isSynthetic(event)) field.value = draft;
     else if (field.isConnected) actions.input(field.value);
   });
-  const notice = build("p", { className: "notice", attributes: { role: "status" } });
+  const error = build("p", { className: "notice", attributes: { role: "alert" } });
+  const status = build("p", { className: "notice muted", attributes: { role: "status" } });
   const save = build("button", {
     text: "Сохранить",
     className: "primary",
-    attributes: { type: "button" },
+    attributes: {
+      type: "button",
+      "aria-keyshortcuts": keys.saveKeys,
+      title: `Сохранить (${keys.save})`,
+    },
     onClick: () => actions.save(),
   });
   const add = build("button", {
@@ -91,7 +113,7 @@ export function buildForm({
     onClick: () => actions.addElements(),
   });
   const discard = build("button", {
-    text: "Не сохранять",
+    text: model.stored ? "Отменить изменения" : "Отменить",
     attributes: { type: "button" },
     onClick: () => actions.discard(),
   });
@@ -107,7 +129,19 @@ export function buildForm({
     className: "elements",
     children: model.rows.map((row) => elementRow(build, row, actions)),
   });
-  const label = build("label", { children: [build("span", { text: "Что сделать" }), field] });
+  const label = build("label", {
+    children: [
+      build("span", {
+        className: "field-label",
+        children: [
+          build("span", { text: "Что сделать" }),
+          build("span", { className: "shortcut", text: `${keys.save} — сохранить` }),
+        ],
+      }),
+      field,
+    ],
+  });
+  const page = model.owner ?? "";
   const form = build("form", {
     className: "form",
     children: [
@@ -115,11 +149,12 @@ export function buildForm({
         className: "panel-header",
         children: [
           build("h2", { text: model.stored ? "Комментарий" : "Новый комментарий" }),
-          build("p", { className: "item-page", text: model.owner ?? "" }),
+          build("p", { className: "item-page", text: page, attributes: { title: page } }),
         ],
       }),
+      error,
       label,
-      notice,
+      status,
       build("div", {
         className: "form-elements",
         children: [
@@ -150,7 +185,9 @@ export function buildForm({
     if (field.value !== draft) field.value = draft;
     field.readOnly = next.saving;
     const editable = !next.saving && !next.pageMoved && next.owner !== null;
-    notice.textContent = noticeText(next);
+    error.textContent = errorText(next);
+    error.hidden = error.textContent === "";
+    status.textContent = statusText(next);
     prompt.update(next.prompt);
 
     save.disabled = !editable || next.rows.length === 0;

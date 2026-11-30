@@ -2,6 +2,7 @@ import type { Build } from "./build.ts";
 import type { ListActions, ListModel, ListRow } from "./panel-model.ts";
 
 // The items of this page in the panel, by number; a row opens its item in the form (P-MARK-3).
+// Pointing at a row outlines its elements on the page.
 const LINE_BREAK = /\r\n|[\n\r\u0085\u2028\u2029]/u;
 
 function firstLine(comment: string): string {
@@ -9,9 +10,16 @@ function firstLine(comment: string): string {
   return first;
 }
 
+function promptLabel(selectedCount: number, rowCount: number): string {
+  if (selectedCount > 0) return `Промпт по выбранным · ${selectedCount}`;
+  return rowCount === 0 ? "Промпт по всем" : `Промпт по всем · ${rowCount}`;
+}
+
 interface ItemRow {
   readonly element: HTMLElement;
   readonly button: HTMLButtonElement;
+  readonly title: HTMLElement;
+  readonly detail: HTMLElement;
   readonly check: HTMLInputElement;
 }
 
@@ -25,7 +33,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
   const items = build("ol", { className: "items" });
   const notice = build("p", {
     className: "notice",
-    attributes: { role: "status" },
+    attributes: { role: "alert" },
   });
   const rows = new Map<string, ItemRow>();
   const selectAll = build("input", {
@@ -36,7 +44,7 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
       showSelection();
     },
   });
-  const selection = build("span", { attributes: { role: "status" } });
+  const selection = build("span", { className: "muted", attributes: { role: "status" } });
   const controls = build("div", {
     className: "history-controls",
     children: [
@@ -52,19 +60,43 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     attributes: { type: "button" },
     onClick: () => actions.openPrompt(selected.size === 0 ? undefined : [...selected]),
   });
+  const close = build("button", {
+    text: "Закрыть",
+    attributes: { type: "button" },
+    onClick: () => actions.close(),
+  });
+  // The bar is hidden under the open panel, so a deletion from here is restored from here.
+  const undo = build("div", {
+    className: "undo",
+    attributes: { role: "status" },
+    children: [
+      build("span", { text: "Комментарий удалён." }),
+      build("button", {
+        text: "Вернуть",
+        attributes: { type: "button" },
+        onClick: () => {
+          close.focus();
+          actions.undoDelete();
+        },
+      }),
+    ],
+  });
 
   function showSelection(): void {
     for (const [id, { check }] of rows) check.checked = selected.has(id);
     selectAll.checked = rows.size > 0 && selected.size === rows.size;
     selectAll.indeterminate = selected.size > 0 && selected.size < rows.size;
-    prompt.textContent = selected.size === 0 ? "Промпт всех" : "Промпт выбранных";
-    selection.textContent = `Выбрано: ${selected.size} из ${rows.size}`;
+    prompt.textContent = promptLabel(selected.size, rows.size);
+    selection.textContent = selected.size === 0 ? "" : `Выбрано: ${selected.size} из ${rows.size}`;
   }
 
   function itemRow(row: ListRow): ItemRow {
+    const title = build("span", { className: "item-title" });
+    const detail = build("span", { className: "item-detail" });
     const button = build("button", {
       className: "item",
       attributes: { type: "button" },
+      children: [title, detail],
       onClick: () => actions.openItem(row.id),
     });
     const check = build("input", {
@@ -75,7 +107,14 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
         showSelection();
       },
     });
-    return { element: build("li", { children: [check, button] }), button, check };
+    const element = build("li", {
+      children: [build("label", { className: "item-check", children: [check] }), button],
+    });
+    element.addEventListener("pointerenter", () => actions.spotlightItem(row.id));
+    element.addEventListener("pointerleave", () => actions.spotlightItem(null));
+    button.addEventListener("focus", () => actions.spotlightItem(row.id));
+    button.addEventListener("blur", () => actions.spotlightItem(null));
+    return { element, button, title, detail, check };
   }
 
   const root = build("section", {
@@ -83,28 +122,16 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     children: [
       build("header", {
         className: "panel-header",
-        children: [
-          build("h2", { text: "Комментарии на странице" }),
-          build("p", {
-            className: "muted",
-            text: "Отметьте нужные записи. Без отметок в промпт войдут все.",
-          }),
-        ],
+        children: [build("h2", { text: "Комментарии на странице" })],
       }),
+      undo,
       empty,
+      notice,
       controls,
       items,
-      notice,
       build("div", {
         className: "panel-footer",
-        children: [
-          build("button", {
-            text: "Закрыть",
-            attributes: { type: "button" },
-            onClick: () => actions.close(),
-          }),
-          build("div", { className: "actions", children: [prompt] }),
-        ],
+        children: [close, build("div", { className: "actions", children: [prompt] })],
       }),
     ],
   });
@@ -123,9 +150,11 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     for (const [index, row] of model.rows.entries()) {
       const entry = rows.get(row.id) ?? itemRow(row);
       rows.set(row.id, entry);
-      const { element, button, check } = entry;
+      const { element, title, detail, check } = entry;
       const label = `${row.number}. ${firstLine(row.comment)}`;
-      if (button.textContent !== label) button.textContent = label;
+      if (title.textContent !== label) title.textContent = label;
+      detail.textContent = row.found ? row.detail : `${row.detail} · не найден на странице`;
+      detail.classList.toggle("missing", !row.found);
       check.setAttribute("aria-label", `Выбрать комментарий ${label}`);
 
       const atIndex = items.children.item(index);
@@ -138,9 +167,11 @@ export function buildList(build: Build, actions: ListActions, selected: Set<stri
     items.hidden = !hasItems;
     prompt.disabled = !hasItems;
     showSelection();
+    undo.hidden = !model.undoAvailable;
     notice.textContent = [
       model.readFailed ? "Не удалось загрузить комментарии." : "",
       model.deleteFailed ? "Не удалось удалить комментарий. Попробуйте ещё раз." : "",
+      model.restoreFailed ? "Не удалось вернуть комментарий." : "",
     ]
       .filter(Boolean)
       .join(" ");

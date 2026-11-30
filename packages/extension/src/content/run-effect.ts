@@ -15,6 +15,8 @@ export interface EffectRun {
   // Feeds the answer to a save back into the overlay state.
   readonly answer: (event: OverlayEvent) => void;
   readonly onDeleteFailed: () => void;
+  // The background removed the item; it can still be restored from this snapshot.
+  readonly onDeleted: (deleted: { readonly item: Item; readonly pageKey: string }) => void;
 }
 
 // Carries out an effect of the overlay state through the background.
@@ -27,6 +29,7 @@ export function runEffect({
   expected,
   answer,
   onDeleteFailed,
+  onDeleted,
 }: EffectRun): void {
   switch (effect.type) {
     case "save-item": {
@@ -45,7 +48,8 @@ export function runEffect({
       void ports
         .send({ type: "item:delete", pageKey: page, id: effect.itemId, expected })
         .then((deleted) => {
-          if (!deleted) onDeleteFailed();
+          if (deleted) onDeleted({ item: expected, pageKey: page });
+          else onDeleteFailed();
         }, onDeleteFailed);
       return;
   }
