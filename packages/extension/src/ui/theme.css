@@ -149,30 +149,42 @@ label.checkbox-label {
   gap: 8px;
 }
 
-kbd {
-  display: inline-block;
-  min-width: 18px;
-  padding: 0 4px;
-  border: 1px solid #dedcd1;
-  border-radius: 4px;
-  background-color: #ffffff;
-  color: #141413;
-  font:
-    500 10.5px/1.5 ui-monospace,
-    "SF Mono",
-    Menlo,
-    monospace;
-  text-align: center;
+/* A select draws its own chevron, so it sits on the same inset in every browser: centered
+   vertically, as far from the right edge as the text is from the left. The arrow is two borders
+   of a turned square, not an image, so a page's content security policy cannot block it. */
+.select {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.select select {
+  appearance: none;
+  padding-right: 32px;
+  cursor: pointer;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid #696861;
+  border-bottom: 1.5px solid #696861;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.select:has(select:disabled)::after {
+  opacity: 0.45;
 }
 
 .muted,
 .empty,
-.count,
 .hint,
 .item-page,
 .element-selector,
-.history-controls,
-.shortcut {
+.history-controls {
   color: #696861;
 }
 .notice {
@@ -248,20 +260,16 @@ kbd {
     accent-color: #d97757;
   }
 
-  kbd {
-    border-color: #4a4943;
-    background-color: #1f1e1d;
-    color: #faf9f5;
+  .select::after {
+    border-color: #a6a39a;
   }
 
   .muted,
   .empty,
-  .count,
   .hint,
   .item-page,
   .element-selector,
   .history-controls,
-  .shortcut,
   .notice.muted {
     color: #a6a39a;
   }

@@ -1,14 +1,11 @@
 import { PICK_LIMIT } from "@punchlist/core";
 
 import type { Build } from "./build.ts";
-import { commentCount } from "./comment-count.ts";
 import { hasFocus } from "./has-focus.ts";
-import { keyChipsOf } from "./key-chips.ts";
-import type { ShortcutLabels } from "./shortcut-labels.ts";
 
-// The bar at the bottom of the page (P-ACT-5): the name, the comment count of this page, the hint
-// for picking and the buttons to pick, finish picking, open the list, copy the prompt of the page,
-// undo a deletion and turn Punchlist off. The name folds the bar down to itself and the count.
+// The bar at the bottom of the page (P-ACT-5): the buttons to pick, finish picking, open the list,
+// copy the prompt of the page, undo a deletion and turn Punchlist off, and a status line below
+// them that is shown only when there is something to say.
 export interface BarActions {
   pickCommand(): void;
   finishPicking(): void;
@@ -43,40 +40,27 @@ const COPIED_LABEL = "Скопировано ✓";
 const COPY_LABEL = "Скопировать промпт";
 const COPIED_MS = 2000;
 
-function hintOf(model: BarModel, keys: ShortcutLabels): string {
+function hintOf(model: BarModel): string {
   if (model.stale) return STALE_HINT;
   if (model.picking) return pickingHintOf(model);
   if (model.restoreFailed) return "Не удалось вернуть комментарий.";
   if (model.undoAvailable) return "Комментарий удалён.";
-  return `${keys.pick} — выбрать элемент · Shift+клик — несколько`;
+  return "";
 }
 
 function pickingHintOf(model: BarModel): string {
-  if (model.atLimit) return `Лимит: ${PICK_LIMIT} элементов · Esc — отмена`;
-  if (model.pickedCount === 0) return "Кликните элемент · Shift+клик — несколько";
-  return "Shift+клик — ещё элемент · Esc — отмена";
+  if (model.atLimit) return `Выбрано максимум: ${PICK_LIMIT} элементов.`;
+  return model.pickedCount === 0 ? "Кликните элемент на странице." : "";
 }
 
 function button(build: Build, text: string, onClick: () => void): HTMLButtonElement {
   return build("button", { text, attributes: { type: "button" }, onClick });
 }
 
-export function createBarView(
-  build: Build,
-  { actions, keys }: { readonly actions: BarActions; readonly keys: ShortcutLabels },
-): BarView {
-  let collapsed = false;
+export function createBarView(build: Build, actions: BarActions): BarView {
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-  let model: BarModel | null = null;
 
-  const count = build("span", { className: "count" });
   const hint = build("span", { className: "hint", attributes: { role: "status" } });
-  const brand = build("button", {
-    text: "Punchlist",
-    className: "brand",
-    attributes: { type: "button", "aria-expanded": "true", title: "Свернуть панель" },
-    onClick: toggleCollapsed,
-  });
   const pick = button(build, "Выбрать", actions.pickCommand);
   pick.setAttribute("aria-keyshortcuts", "Alt+P");
   // "Done" and "Restore" hide themselves when used; focus moves to "Select" first, so it is
@@ -107,17 +91,11 @@ export function createBarView(
     className: "bar",
     attributes: { role: "toolbar", "aria-label": "Punchlist" },
     children: [
-      build("div", { className: "bar-identity", children: [brand, count] }),
       build("div", { className: "bar-actions", children: [undo, done, pick, list, copy] }),
       close,
       hint,
     ],
   });
-
-  function toggleCollapsed(): void {
-    collapsed = !collapsed;
-    if (model !== null) show(model);
-  }
 
   async function copyAll(): Promise<void> {
     const copied = await actions.copyAll();
@@ -131,15 +109,10 @@ export function createBarView(
   }
 
   function show(next: BarModel): void {
-    model = next;
-    const folded = collapsed && !next.picking;
     root.classList.toggle("picking", next.picking);
-    root.classList.toggle("collapsed", folded);
-    brand.setAttribute("aria-expanded", String(!folded));
-    brand.title = folded ? "Развернуть панель" : "Свернуть панель";
-    count.textContent = commentCount(next.count);
-    const hintText = hintOf(next, keys);
-    if (hint.textContent !== hintText) hint.replaceChildren(...keyChipsOf(build, hintText));
+    // Every render passes here; rewriting the same text would make some screen readers repeat it.
+    const hintText = hintOf(next);
+    if (hint.textContent !== hintText) hint.textContent = hintText;
 
     pick.textContent = next.picking ? "Отмена" : "Выбрать";
     pick.classList.toggle("primary", !next.picking);
@@ -152,7 +125,7 @@ export function createBarView(
     copy.disabled = next.count === 0 || next.stale;
     const undoHidden = next.picking || !next.undoAvailable;
     // Restore expires on its own; focus must not fall out of the bar with it.
-    if (undoHidden && hasFocus(undo)) (pick.disabled ? brand : pick).focus();
+    if (undoHidden && hasFocus(undo)) (pick.disabled ? close : pick).focus();
     undo.hidden = undoHidden;
     undo.disabled = next.stale;
   }

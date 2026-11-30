@@ -114,7 +114,7 @@ it("reopens the collapsed draft preview and selects the text when the browser re
   expect(preview.open).toBe(true);
   expect([text.selectionStart, text.selectionEnd]).toEqual([0, text.value.length]);
   expect(status?.textContent).toBe(
-    "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.",
+    "Браузер не дал скопировать. Текст выделен — скопируйте его вручную.",
   );
   expect(preview.contains(status ?? null)).toBe(false);
 });

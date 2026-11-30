@@ -8,7 +8,6 @@ import { createMarkersView, type MarkerActions, type MarkersView } from "./marke
 import type { PanelActions } from "./panel-model.ts";
 import { createPanelView, type PanelView } from "./panel-view.ts";
 import { OVERLAY_CSS } from "./overlay-styles.ts";
-import { shortcutLabelsOf } from "./shortcut-labels.ts";
 
 // The one host element of the overlay (docs/architecture.md, Content script): a built-in div
 // marked with data-punchlist, so no picking, text or selector ever counts it, holding a closed
@@ -55,12 +54,11 @@ export function mountOverlayUi(document: Document, actions: UiActions): OverlayU
   applyStyles(shadow, document);
 
   const build = builder(document);
-  const keys = shortcutLabelsOf(document.defaultView?.navigator);
   const shields = createFrameShields(build);
   const markers = createMarkersView(build, actions);
-  const bar = createBarView(build, { actions, keys });
+  const bar = createBarView(build, actions);
   const highlight = createHighlightView(build);
-  const panel = createPanelView(build, { actions, keys });
+  const panel = createPanelView(build, actions);
   shadow.append(shields.root, markers.root, highlight.root, bar.root, panel.root);
   document.documentElement.append(host);
 

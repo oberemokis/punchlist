@@ -21,40 +21,30 @@ ${theme}
   bottom: max(16px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: grid;
-  /* The actions keep their width and the count gives way: auto tracks are sized before fr. */
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
+  /* The bar is as wide as its buttons, but never narrower than its usual states need, so a
+     button that comes or goes does not move the close button. Without room, the buttons wrap
+     onto another row, still followed by the close button; labels never break. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px 4px;
-  width: min(560px, calc(100% - 24px));
+  width: max-content;
+  min-width: min(440px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
   padding: 8px;
   pointer-events: auto;
 }
 
-.bar-identity {
+.bar-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding-inline-start: 4px;
+  gap: 4px;
 }
-.bar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .bar-actions > button { white-space: nowrap; }
 .bar.picking { pointer-events: none; }
 .bar.picking button:enabled { pointer-events: auto; }
 .bar:has(+ .panel[open]) { opacity: 0; }
-.bar.collapsed { grid-template-columns: auto auto; width: auto; }
-.bar.collapsed .bar-identity { grid-column: auto; }
-.bar.collapsed :is(.bar-actions, .hint) { display: none; }
-.bar .brand { flex: none; padding-inline: 6px; margin-inline-start: -4px; white-space: nowrap; }
-
-.count {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-}
 
 .hint {
   grid-column: 1 / -1;
@@ -64,7 +54,17 @@ ${theme}
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.hint:empty { display: none; }
+/* An empty status line takes no room but stays in the accessibility tree: a live region that
+   appears together with its message may not be announced. */
+.hint:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
 .highlight, .markers { position: fixed; inset: 0; pointer-events: none; }
 .box { position: fixed; pointer-events: none; }
@@ -175,8 +175,6 @@ p { margin: 0; }
   font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
 }
 .item-page:empty, .elements:empty { display: none; }
-.field-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.shortcut { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 400; }
 
 .form-elements { display: grid; gap: 8px; }
 .form-elements .actions { justify-content: flex-start; }
@@ -283,14 +281,6 @@ textarea.prompt { font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
 @media (max-width: 520px) {
   .panel { width: calc(100% - 24px); margin: auto; height: auto; }
   .panel::backdrop { background: rgb(20 20 19 / 0.3); }
-}
-
-/* Without room for one row, the name and count take their own row and the buttons sit under
-   them, still followed by the close button. Labels never break, so whole buttons wrap instead. */
-@media (max-width: 600px) {
-  .bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .bar-identity { grid-column: 1 / -1; }
-  .bar-actions { justify-content: flex-start; flex-wrap: wrap; }
 }
 
 @media (max-width: 420px) {

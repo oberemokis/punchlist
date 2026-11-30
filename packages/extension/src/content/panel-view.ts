@@ -3,7 +3,6 @@ import { buildForm, type FormBody } from "./panel-form.ts";
 import { buildList, type ListBody } from "./panel-list.ts";
 import type { PanelActions, PanelModel } from "./panel-model.ts";
 import { buildPrompt, type PromptBody } from "./panel-prompt.ts";
-import type { ShortcutLabels } from "./shortcut-labels.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
 // The panel is a native <dialog> opened with showModal() (D14): it enters the top layer above
@@ -47,10 +46,7 @@ function keyOf(model: PanelModel): string {
   }
 }
 
-export function createPanelView(
-  build: Build,
-  { actions, keys }: { readonly actions: PanelActions; readonly keys: ShortcutLabels },
-): PanelView {
+export function createPanelView(build: Build, actions: PanelActions): PanelView {
   const root = build("dialog", { className: "panel", attributes: { "aria-label": "Punchlist" } });
   let current: PanelModel = { kind: "closed" };
   let builtKey = "closed";
@@ -106,7 +102,6 @@ export function createPanelView(
           build,
           model,
           actions,
-          keys,
           prompt: buildPrompt({
             build,
             initial: model.prompt,

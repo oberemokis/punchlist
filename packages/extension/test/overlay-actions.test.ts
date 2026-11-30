@@ -184,7 +184,7 @@ describe("the prompt view", () => {
     const prompt = promptField();
     expect([prompt.selectionStart, prompt.selectionEnd]).toEqual([0, prompt.value.length]);
     expect(panel().querySelector(".copy-status")?.textContent).toBe(
-      "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.",
+      "Браузер не дал скопировать. Текст выделен — скопируйте его вручную.",
     );
   });
 });

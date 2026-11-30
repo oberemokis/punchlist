@@ -6,11 +6,9 @@ import { builder } from "../src/content/build.ts";
 import { OVERLAY_CSS } from "../src/content/overlay-styles.ts";
 import type { ListRow, PanelActions } from "../src/content/panel-model.ts";
 import { createPanelView } from "../src/content/panel-view.ts";
-import { shortcutLabelsOf } from "../src/content/shortcut-labels.ts";
 
 // Layout of the bar and the panel in real engines (D17, layer 3): happy-dom lays nothing out.
 
-const KEYS = shortcutLabelsOf(undefined);
 const WIDE = { width: 1100, height: 700 };
 const SINGLE_LINE_HEIGHT = 40;
 
@@ -45,6 +43,17 @@ const PANEL_ACTIONS: PanelActions = {
   openOptions: async () => false,
   openList: noop,
   dismiss: noop,
+};
+
+const IDLE = {
+  picking: false,
+  pickedCount: 0,
+  atLimit: false,
+  count: 3,
+  listAvailable: true,
+  undoAvailable: false,
+  restoreFailed: false,
+  stale: false,
 };
 
 afterEach(() => {
@@ -90,7 +99,7 @@ describe("overlay layout in a real engine", () => {
   it("keeps every bar action on one line in its widest state", async () => {
     await page.viewport(WIDE.width, WIDE.height);
     const shadow = mountStyled();
-    const bar = createBarView(builder(document), { actions: BAR_ACTIONS, keys: KEYS });
+    const bar = createBarView(builder(document), BAR_ACTIONS);
     shadow.append(bar.root);
     bar.show({
       picking: false,
@@ -116,13 +125,46 @@ describe("overlay layout in a real engine", () => {
     expect(bar.root.scrollWidth).toBeLessThanOrEqual(bar.root.clientWidth);
   });
 
+  it("keeps the close button in place when Restore comes and goes", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const bar = createBarView(builder(document), BAR_ACTIONS);
+    shadow.append(bar.root);
+    const close = bar.root.querySelector<HTMLElement>(".close");
+    if (close === null) throw new Error("The bar has no close button");
+
+    bar.show({ ...IDLE, undoAvailable: true });
+    const withRestore = close.getBoundingClientRect().left;
+    bar.show(IDLE);
+
+    expect(close.getBoundingClientRect().left).toBe(withRestore);
+  });
+
+  it("keeps an empty status line in the accessibility tree without taking room", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const shadow = mountStyled();
+    const bar = createBarView(builder(document), BAR_ACTIONS);
+    shadow.append(bar.root);
+    bar.show(IDLE);
+    const hint = bar.root.querySelector<HTMLElement>(".hint");
+    const pick = bar.root.querySelector<HTMLElement>(".bar-actions > button:not([hidden])");
+    if (hint === null || pick === null) throw new Error("The bar did not render");
+
+    expect(hint.textContent).toBe("");
+    expect(getComputedStyle(hint).display).not.toBe("none");
+    expect(getComputedStyle(hint).visibility).toBe("visible");
+    expect(bar.root.getBoundingClientRect().height).toBeLessThan(
+      pick.getBoundingClientRect().height + SINGLE_LINE_HEIGHT / 2,
+    );
+  });
+
   it.each([380, 320])(
     "keeps every bar action clear of the close button at %i px",
     async (width) => {
       await page.viewport(width, WIDE.height);
       await nextFrame();
       const shadow = mountStyled();
-      const bar = createBarView(builder(document), { actions: BAR_ACTIONS, keys: KEYS });
+      const bar = createBarView(builder(document), BAR_ACTIONS);
       shadow.append(bar.root);
       bar.show({
         picking: false,
@@ -155,7 +197,7 @@ describe("overlay layout in a real engine", () => {
   it("keeps a focused list row clear of the pinned footer", async () => {
     await page.viewport(WIDE.width, WIDE.height);
     const shadow = mountStyled();
-    const panel = createPanelView(builder(document), { actions: PANEL_ACTIONS, keys: KEYS });
+    const panel = createPanelView(builder(document), PANEL_ACTIONS);
     shadow.append(panel.root);
     panel.show({
       kind: "list",

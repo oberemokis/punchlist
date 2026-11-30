@@ -10,7 +10,7 @@ import { isSynthetic } from "./synthetic-event.ts";
 const COPY = "Скопировать";
 const COPIED = "Скопировано ✓";
 const COPIED_MS = 2000;
-const COPY_REFUSED = "Браузер не дал скопировать. Текст выделен: нажмите Cmd+C или Ctrl+C.";
+const COPY_REFUSED = "Браузер не дал скопировать. Текст выделен — скопируйте его вручную.";
 type PromptContent = PromptModel | DraftPromptModel;
 
 export interface PromptBody {
@@ -172,7 +172,12 @@ export function buildPrompt({
   const templateControls = build("div", {
     className: "template-controls",
     children: [
-      build("label", { children: [build("span", { text: "Шаблон" }), template] }),
+      build("label", {
+        children: [
+          build("span", { text: "Шаблон" }),
+          build("span", { className: "select", children: [template] }),
+        ],
+      }),
       build("button", {
         text: "Настроить",
         attributes: {

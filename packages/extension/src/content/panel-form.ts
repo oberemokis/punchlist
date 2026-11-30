@@ -3,8 +3,6 @@ import { PICK_LIMIT, type Notice } from "@punchlist/core";
 import type { Build } from "./build.ts";
 import type { FormActions, FormModel, PickedRow } from "./panel-model.ts";
 import type { PromptBody } from "./panel-prompt.ts";
-import { keyChipsOf } from "./key-chips.ts";
-import type { ShortcutLabels } from "./shortcut-labels.ts";
 import { isSynthetic } from "./synthetic-event.ts";
 
 // The form of one item (P-FORM-1 to P-FORM-3): the picked elements, the "What to change" field
@@ -78,13 +76,11 @@ export function buildForm({
   model,
   actions,
   prompt,
-  keys,
 }: {
   readonly build: Build;
   readonly model: FormModel;
   readonly actions: FormActions;
   readonly prompt: PromptBody;
-  readonly keys: ShortcutLabels;
 }): FormBody {
   const field = build("textarea", {
     className: "comment",
@@ -101,11 +97,8 @@ export function buildForm({
   const save = build("button", {
     text: "Сохранить",
     className: "primary",
-    attributes: {
-      type: "button",
-      "aria-keyshortcuts": keys.saveKeys,
-      title: `Сохранить (${keys.save})`,
-    },
+    // The shortcut is announced, not printed: either modifier saves (isSaveShortcut).
+    attributes: { type: "button", "aria-keyshortcuts": "Meta+Enter Control+Enter" },
     onClick: () => actions.save(),
   });
   const add = build("button", {
@@ -130,18 +123,8 @@ export function buildForm({
     className: "elements",
     children: model.rows.map((row) => elementRow(build, row, actions)),
   });
-  // The save button announces its shortcut through aria-keyshortcuts; the chip is visual only and
-  // stays out of the field's accessible name.
-  const shortcut = build("span", { className: "shortcut", attributes: { "aria-hidden": "true" } });
-  shortcut.append(...keyChipsOf(build, `${keys.save} — сохранить`));
   const label = build("label", {
-    children: [
-      build("span", {
-        className: "field-label",
-        children: [build("span", { text: "Что сделать" }), shortcut],
-      }),
-      field,
-    ],
+    children: [build("span", { text: "Что сделать" }), field],
   });
   const page = model.owner ?? "";
   const form = build("form", {

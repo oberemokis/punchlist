@@ -1,8 +1,9 @@
 import { fingerprintOf } from "@punchlist/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createBarView } from "../src/content/bar-view.ts";
+import { builder } from "../src/content/build.ts";
 import { labelOf } from "../src/content/highlight-view.ts";
-import { shortcutLabelsOf } from "../src/content/shortcut-labels.ts";
 import {
   button,
   buttonTexts,
@@ -51,6 +52,7 @@ describe("the bar while picking", () => {
     start(fakePorts()).command("pick:start");
 
     expect(button("Готово · 0").hidden).toBe(true);
+    expect(hint()).toBe("Кликните элемент на странице.");
     for (const target of [first, second]) {
       target.dispatchEvent(
         new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }),
@@ -59,13 +61,39 @@ describe("the bar while picking", () => {
 
     const done = button("Готово · 2");
     expect(done.hidden).toBe(false);
-    expect(hint()).toBe("Shift+клик — ещё элемент · Esc — отмена");
-    const chips = [...shadow().querySelectorAll(".hint kbd")].map((chip) => chip.textContent);
-    expect(chips).toEqual(["Shift", "Esc"]);
+    expect(hint()).toBe("");
     done.click();
 
     expect(panel().open).toBe(true);
     expect(panel().querySelectorAll(".element")).toHaveLength(2);
+  });
+
+  it("leaves an unchanged status message alone on the next render", () => {
+    const bar = createBarView(builder(document), {
+      pickCommand: () => undefined,
+      finishPicking: () => undefined,
+      openList: () => undefined,
+      copyAll: async () => true,
+      undoDelete: () => undefined,
+      turnOff: () => undefined,
+    });
+    const model = {
+      picking: false,
+      pickedCount: 0,
+      atLimit: false,
+      count: 1,
+      listAvailable: true,
+      undoAvailable: true,
+      restoreFailed: false,
+      stale: false,
+    };
+    bar.show(model);
+    const message = bar.root.querySelector(".hint")?.firstChild;
+
+    bar.show({ ...model, count: 2 });
+
+    expect(message?.textContent).toBe("Комментарий удалён.");
+    expect(bar.root.querySelector(".hint")?.firstChild).toBe(message);
   });
 
   it("starts picking when turned on from the toolbar icon on a page without items", async () => {
@@ -316,14 +344,13 @@ describe("form notices", () => {
 });
 
 describe("labels", () => {
-  it("writes shortcuts with symbols on Apple platforms and with names elsewhere", () => {
-    // shortcutLabelsOf reads only platform and userAgent, so a partial navigator is enough.
-    const mac = { platform: "MacIntel", userAgent: "" } as Navigator;
-    const windows = { platform: "Win32", userAgent: "" } as Navigator;
+  it("prints no keyboard shortcuts, only announces them", () => {
+    pickAndWrite(start(fakePorts()), pageButton(), "Текст");
 
-    expect(shortcutLabelsOf(mac)).toMatchObject({ pick: "⌥P", save: "⌘↵" });
-    expect(shortcutLabelsOf(windows)).toMatchObject({ pick: "Alt+P", save: "Ctrl+↵" });
-    expect(shortcutLabelsOf(undefined).pick).toBe("Alt+P");
+    expect(shadow().textContent).not.toMatch(/Alt\+P|⌥|⌘|Ctrl|Shift|Esc/u);
+    expect(shadow().querySelector("kbd")).toBeNull();
+    expect(button("Сохранить").getAttribute("aria-keyshortcuts")).toBe("Meta+Enter Control+Enter");
+    expect(button("Сохранить").title).toBe("");
   });
 
   it("names a hovered element by test id, then id, then first class, with its size", () => {
