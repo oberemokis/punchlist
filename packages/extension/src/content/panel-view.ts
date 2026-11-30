@@ -14,8 +14,8 @@ export interface PanelView {
   readonly root: HTMLDialogElement;
   show(model: PanelModel): void;
   resetReview(): void;
-  // Shows and selects the prompt's Markdown after the clipboard refused a copy from the bar or
-  // the list, so the user copies the Markdown and not the formatted text.
+  // Shows and selects the prompt's Markdown after the clipboard refused a copy from the
+  // list, so the user copies the Markdown and not the formatted text.
   revealPromptSource(): void;
 }
 

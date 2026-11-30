@@ -4,7 +4,7 @@ import type { OverlayPorts } from "./overlay-ports.ts";
 import { createUndoDelete } from "./undo-delete.ts";
 
 // Commands next to the state machine: copying the prompt of the items on the page with the
-// standard template in one click, from the bar or the list, and restoring an item that was just
+// standard template in one click from the list, and restoring an item that was just
 // deleted (P-ACT-5, P-PROMPT-1).
 export interface BarCommands {
   // Every item of the page, or only the given ones.

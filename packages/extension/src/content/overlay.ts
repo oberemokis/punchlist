@@ -199,7 +199,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
   const actions: UiActions = {
     pickCommand: () => dispatch({ type: "pick:command" }),
     finishPicking: () => dispatch({ type: "pick:release" }),
-    copyAll: () => bar.copyPrompt(),
     copyPrompt: (ids) => bar.copyPrompt(ids),
     undoDelete: () => bar.undoDelete(),
     spotlightTarget: (target) => spotlight(target === null ? [] : targets.liveElements([target])),
@@ -229,7 +228,6 @@ export function createOverlay({ window, ports }: OverlaySetup): Overlay {
       picking: state.mode === "picking",
       pickedCount: picked.length,
       atLimit: state.mode === "picking" && state.notice === "limit",
-      count: pageList.length,
       listAvailable: pageList.length > 0 || readFailed,
       undoAvailable: bar.undoAvailable(),
       restoreFailed: bar.restoreFailed(),

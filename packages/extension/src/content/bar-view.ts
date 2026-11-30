@@ -4,13 +4,12 @@ import type { Build } from "./build.ts";
 import { hasFocus } from "./has-focus.ts";
 
 // The bar at the bottom of the page (P-ACT-5): the buttons to pick, finish picking, open the list,
-// copy the prompt of the page, undo a deletion and turn Punchlist off, and a status line below
-// them that is shown only when there is something to say.
+// undo a deletion and turn Punchlist off, and a status line below them that is shown only when
+// there is something to say.
 export interface BarActions {
   pickCommand(): void;
   finishPicking(): void;
   openList(): void;
-  copyAll(): Promise<boolean>;
   undoDelete(): void;
   turnOff(): void;
 }
@@ -19,7 +18,6 @@ export interface BarModel {
   readonly picking: boolean;
   readonly pickedCount: number;
   readonly atLimit: boolean;
-  readonly count: number;
   // The list has something to show: items, or the notice that they could not be read.
   readonly listAvailable: boolean;
   // An item was just deleted and can still be restored.
@@ -36,9 +34,6 @@ export interface BarView {
 }
 
 const STALE_HINT = "Расширение обновилось — перезагрузите страницу.";
-const COPIED_LABEL = "Скопировано ✓";
-const COPY_LABEL = "Скопировать промпт";
-const COPIED_MS = 2000;
 
 function hintOf(model: BarModel): string {
   if (model.stale) return STALE_HINT;
@@ -58,8 +53,6 @@ function button(build: Build, text: string, onClick: () => void): HTMLButtonElem
 }
 
 export function createBarView(build: Build, actions: BarActions): BarView {
-  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-
   const hint = build("span", { className: "hint", attributes: { role: "status" } });
   const pick = button(build, "Выбрать", actions.pickCommand);
   pick.setAttribute("aria-keyshortcuts", "Alt+P");
@@ -71,8 +64,6 @@ export function createBarView(build: Build, actions: BarActions): BarView {
   });
   done.className = "primary";
   const list = button(build, "Список", actions.openList);
-  const copy = button(build, COPY_LABEL, () => void copyAll());
-  copy.setAttribute("title", "Промпт по всем комментариям страницы, стандартный шаблон");
   const undo = button(build, "Вернуть", () => {
     pick.focus();
     actions.undoDelete();
@@ -91,22 +82,11 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     className: "bar",
     attributes: { role: "toolbar", "aria-label": "Punchlist" },
     children: [
-      build("div", { className: "bar-actions", children: [undo, done, pick, list, copy] }),
+      build("div", { className: "bar-actions", children: [undo, pick, done, list] }),
       close,
       hint,
     ],
   });
-
-  async function copyAll(): Promise<void> {
-    const copied = await actions.copyAll();
-    if (!copied || !root.isConnected) return;
-
-    clearTimeout(copiedTimer);
-    copy.textContent = COPIED_LABEL;
-    copiedTimer = setTimeout(() => {
-      copy.textContent = COPY_LABEL;
-    }, COPIED_MS);
-  }
 
   function show(next: BarModel): void {
     root.classList.toggle("picking", next.picking);
@@ -118,22 +98,21 @@ export function createBarView(build: Build, actions: BarActions): BarView {
     pick.classList.toggle("primary", !next.picking);
     pick.disabled = next.stale && !next.picking;
     done.textContent = `Готово · ${next.pickedCount}`;
-    done.hidden = !next.picking || next.pickedCount === 0;
+    const doneHidden = !next.picking || next.pickedCount === 0;
     const listHidden = next.picking || !next.listAvailable;
-    const copyHidden = next.picking || next.count === 0;
     const undoHidden = next.picking || !next.undoAvailable;
-    // Buttons go away on their own (Restore expires, the last comment vanishes in another tab);
+    // Buttons go away on their own (Restore expires, the last comment vanishes in another tab,
+    // picking is cancelled with Escape);
     // focus must not fall out of the bar with them.
     const losesFocus =
+      (doneHidden && hasFocus(done)) ||
       (listHidden && hasFocus(list)) ||
-      (copyHidden && hasFocus(copy)) ||
       (undoHidden && hasFocus(undo));
     if (losesFocus) (pick.disabled ? close : pick).focus();
 
-    // Without comments there is nothing to list or copy, so the buttons are not shown at all.
+    // Without comments there is nothing to list, so the button is not shown at all.
     list.hidden = listHidden;
-    copy.hidden = copyHidden;
-    copy.disabled = next.stale;
+    done.hidden = doneHidden;
     undo.hidden = undoHidden;
     undo.disabled = next.stale;
   }

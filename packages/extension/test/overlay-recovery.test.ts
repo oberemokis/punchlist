@@ -149,7 +149,6 @@ describe("the overlay when the page or the extension changes under it", () => {
     await settle();
     expect(shadow().textContent).not.toContain("Первый заказ");
     expect(button("Список").hidden).toBe(true);
-    expect(button("Скопировать промпт").hidden).toBe(true);
   });
 
   it.each([

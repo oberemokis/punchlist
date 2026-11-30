@@ -61,6 +61,9 @@ describe("the bar while picking", () => {
 
     const done = button("Готово · 2");
     expect(done.hidden).toBe(false);
+    // Cancel sits to the left of Done, and the tab order follows.
+    const order = [...shadow().querySelectorAll(".bar-actions > button")];
+    expect(order.indexOf(button("Отмена"))).toBeLessThan(order.indexOf(done));
     expect(hint()).toBe("");
     done.click();
 
@@ -68,12 +71,46 @@ describe("the bar while picking", () => {
     expect(panel().querySelectorAll(".element")).toHaveLength(2);
   });
 
+  it("keeps focus in the bar when Done goes away because picking ended", () => {
+    const bar = createBarView(builder(document), {
+      pickCommand: () => undefined,
+      finishPicking: () => undefined,
+      openList: () => undefined,
+      undoDelete: () => undefined,
+      turnOff: () => undefined,
+    });
+    // The overlay lives in a shadow root, which is also where the focus lookup is exercised.
+    const shadowRoot = document.body.appendChild(document.createElement("div")).attachShadow({
+      mode: "open",
+    });
+    shadowRoot.append(bar.root);
+    const model = {
+      picking: true,
+      pickedCount: 2,
+      atLimit: false,
+      listAvailable: false,
+      undoAvailable: false,
+      restoreFailed: false,
+      stale: false,
+    };
+    bar.show(model);
+    const done = [...bar.root.querySelectorAll("button")].find(
+      (control) => control.textContent === "Готово · 2",
+    );
+    done?.focus();
+    expect(shadowRoot.activeElement).toBe(done);
+
+    bar.show({ ...model, picking: false, pickedCount: 0 });
+
+    expect(done?.hidden).toBe(true);
+    expect(shadowRoot.activeElement?.textContent).toBe("Выбрать");
+  });
+
   it("leaves an unchanged status message alone on the next render", () => {
     const bar = createBarView(builder(document), {
       pickCommand: () => undefined,
       finishPicking: () => undefined,
       openList: () => undefined,
-      copyAll: async () => true,
       undoDelete: () => undefined,
       turnOff: () => undefined,
     });
@@ -81,7 +118,6 @@ describe("the bar while picking", () => {
       picking: false,
       pickedCount: 0,
       atLimit: false,
-      count: 1,
       listAvailable: true,
       undoAvailable: true,
       restoreFailed: false,
@@ -90,7 +126,7 @@ describe("the bar while picking", () => {
     bar.show(model);
     const message = bar.root.querySelector(".hint")?.firstChild;
 
-    bar.show({ ...model, count: 2 });
+    bar.show({ ...model, pickedCount: 1 });
 
     expect(message?.textContent).toBe("Комментарий удалён.");
     expect(bar.root.querySelector(".hint")?.firstChild).toBe(message);
@@ -112,67 +148,25 @@ describe("the bar while picking", () => {
     expect(panel().open).toBe(false);
   });
 
-  it("disables the list and the copy button while the page has no items", async () => {
+  it("shows no list button while the page has no items", async () => {
     start(fakePorts()).command("activate");
     await settle();
 
     expect(button("Список").hidden).toBe(true);
-    expect(button("Скопировать промпт").hidden).toBe(true);
+    expect(buttonTexts()).not.toContain("Скопировать промпт");
   });
 
-  it.each(["Список", "Скопировать промпт"])(
-    "keeps focus in the bar when %s goes away with the last comment",
-    async (label) => {
-      const ports = fakePorts(storeWithItem("Текст"));
-      start(ports).command("activate");
-      await settle();
-      button(label).focus();
-
-      ports.change({ version: ITEMS_VERSION, items: {} });
-      await settle();
-
-      expect(button(label).hidden).toBe(true);
-      expect(shadow().activeElement).toBe(button("Выбрать"));
-    },
-  );
-});
-
-describe("copying from the bar", () => {
-  it("copies the prompt of every item on the page and confirms on the button", async () => {
-    const copied: string[] = [];
-    start({
-      ...fakePorts(storeWithItem("Текст")),
-      copy: async (text: string) => {
-        copied.push(text);
-        return true;
-      },
-    }).command("activate");
+  it("keeps focus in the bar when the list button goes away with the last comment", async () => {
+    const ports = fakePorts(storeWithItem("Текст"));
+    start(ports).command("activate");
     await settle();
-    button("Скопировать промпт").click();
+    button("Список").focus();
+
+    ports.change({ version: ITEMS_VERSION, items: {} });
     await settle();
 
-    expect(copied).toHaveLength(1);
-    expect(copied[0]).toContain("**Что сделать:** Текст");
-    expect(button("Скопировано ✓").hidden).toBe(false);
-    expect(panel().open).toBe(false);
-  });
-
-  it("opens the prompt for manual copying when the browser refuses", async () => {
-    start({ ...fakePorts(storeWithItem("Текст")), copy: async () => false }).command("activate");
-    await settle();
-    button("Скопировать промпт").click();
-    await settle();
-
-    const prompt = panel().querySelector("textarea.prompt");
-    expect(panel().open).toBe(true);
-    expect(prompt).toBeInstanceOf(HTMLTextAreaElement);
-    if (!(prompt instanceof HTMLTextAreaElement)) return;
-    expect(prompt.hidden).toBe(false);
-    expect([prompt.selectionStart, prompt.selectionEnd]).toEqual([0, prompt.value.length]);
-    expect(prompt.value).toMatch(/^# /u);
-    expect(panel().querySelector(".copy-status")?.textContent).toBe(
-      "Браузер не дал скопировать. Текст выделен — скопируйте его вручную.",
-    );
+    expect(button("Список").hidden).toBe(true);
+    expect(shadow().activeElement).toBe(button("Выбрать"));
   });
 });
 
