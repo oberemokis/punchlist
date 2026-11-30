@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { matchesOf, userscriptHeader } from "../src/userscript/header.ts";
+import { matchesOf, PLACEHOLDER_MATCH, userscriptHeader } from "../src/userscript/header.ts";
 
 const SITES = ["https://staging.example.com/*"];
 
@@ -19,6 +19,12 @@ describe("matchesOf", () => {
 });
 
 describe("userscriptHeader", () => {
+  it("accepts the placeholder site, which names no real page", () => {
+    const header = userscriptHeader({ version: "1.0.0", matches: [PLACEHOLDER_MATCH] });
+
+    expect(header).toContain("// @match       https://punchlist.invalid/*\n");
+  });
+
   it("lists the sites, the grants and no update address when none is given", () => {
     const header = userscriptHeader({ version: "1.2.3", matches: SITES });
 
@@ -44,7 +50,9 @@ describe("userscriptHeader", () => {
   });
 
   it("refuses to build without a site", () => {
-    expect(() => userscriptHeader({ version: "1.0.0", matches: [] })).toThrow(/PUNCHLIST_MATCH/u);
+    expect(() => userscriptHeader({ version: "1.0.0", matches: [] })).toThrow(
+      /at least one match/u,
+    );
   });
 
   it.each([

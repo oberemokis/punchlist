@@ -2,6 +2,11 @@
 // the script (docs/decisions.md, D18). It is built from values given at build time: the pages the
 // script may run on and where it updates from. Nothing here is guessed, because a header that
 // matches every page or points at the wrong address is a permission or a trust decision.
+
+// The site of a build that was given none: a reserved name that never resolves, so the script
+// runs nowhere until its user adds sites in the manager (Settings, User matches).
+export const PLACEHOLDER_MATCH = "https://punchlist.invalid/*";
+
 export interface UserscriptHeaderSetup {
   readonly version: string;
   readonly matches: readonly string[];
@@ -80,7 +85,7 @@ export function userscriptHeader({ version, matches, updateUrl }: UserscriptHead
     throw new Error(`The version ${version} is not a dotted number.`);
   }
   if (matches.length === 0) {
-    throw new Error("Give at least one match pattern in PUNCHLIST_MATCH (comma-separated).");
+    throw new Error("Give at least one match pattern; the build supplies a placeholder.");
   }
 
   const lines = [

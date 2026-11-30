@@ -42,11 +42,15 @@ A temporary add-on is removed when Firefox quits. A permanent install needs a si
 
 ### Tampermonkey (any browser, no store)
 
-The same overlay as one userscript, for the sites you list. It has no toolbar icon and uses the standard prompt template only.
+The same overlay as one userscript. It has no toolbar icon and uses the standard prompt template only. Comments live in the manager's storage.
 
 1. Install Tampermonkey (or Violentmonkey).
-2. `PUNCHLIST_MATCH='https://staging.example.com/*' bun run build:userscript` (comma-separated patterns; `*`, `<all_urls>` and `https://*/*` are refused). Optionally set `PUNCHLIST_UPDATE_URL` to the https address where you publish the file so the manager can update it, and raise `version` in `packages/extension/package.json` for each release.
-3. In Tampermonkey create a new script and paste the contents of `packages/extension/.output/userscript/punchlist.user.js`, or open that file in the browser if the manager is allowed to read local files.
+2. Open the latest file: <https://github.com/oberemokis/punchlist/releases/latest/download/punchlist.user.js> and press "Install". The manager updates it by itself when a new release appears.
+3. The script runs nowhere until you name sites: in Tampermonkey open the script, then Settings, "User matches", and add the pages you review, for example `https://staging.example.com/*`. The manager keeps them across updates.
+
+To build it yourself with sites baked in: `PUNCHLIST_MATCH='https://staging.example.com/*' bun run build:userscript` (comma-separated patterns; `*`, `<all_urls>` and `https://*/*` are refused), then open `packages/extension/.output/userscript/punchlist.user.js`. Without `PUNCHLIST_MATCH` the file carries a placeholder site.
+
+To publish a release, tag a commit of `main` with a dotted number and push the tag: `git tag v1.2.3 && git push origin v1.2.3` (tags like `v1.2.3-rc1` are refused). The workflow builds the file and attaches it to a release.
 
 ## Use
 
